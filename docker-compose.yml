@@ -17,6 +17,7 @@ services:
       - ./api-server:/app
     environment:
       - DOCKER_ENV=true
+      - DATABASE_URL=sqlite:///./fastapi.db
 
   test-server:
     build: ./test-server
