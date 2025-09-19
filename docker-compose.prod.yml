@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  nginx:
+    build: ./nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - api-server
+      - test-server
+
+  api-server:
+    build: ./api-server
+    ports:
+      - "8000:8000"
+    environment:
+      - DOCKER_ENV=true
+
+  test-server:
+    build: ./test-server
+    ports:
+      - "8001:8001"
+    environment:
+      - DOCKER_ENV=true
