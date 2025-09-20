@@ -7,6 +7,7 @@ import os
 import models
 import schemas
 from database import SessionLocal, engine, get_db
+from services import UserService
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -18,27 +19,18 @@ def read_root():
 
 @app.post("/users/", response_model=schemas.User)
 def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    db_user = db.query(models.User).filter(models.User.email == user.email).first()
-    if db_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    db_user = models.User(name=user.name, email=user.email)
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
+    user_service = UserService(db)
+    return user_service.create_user(user)
 
 @app.get("/users/", response_model=List[schemas.User])
 def read_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    users = db.query(models.User).offset(skip).limit(limit).all()
-    return users
+    user_service = UserService(db)
+    return user_service.get_users(skip, limit)
 
 @app.get("/users/{user_id}", response_model=schemas.User)
 def read_user(user_id: int, db: Session = Depends(get_db)):
-    db_user = db.query(models.User).filter(models.User.id == user_id).first()
-    if db_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return db_user
+    user_service = UserService(db)
+    return user_service.get_user_by_id(user_id)
 
 @app.get("/test-episode")
 def get_test_episode():
