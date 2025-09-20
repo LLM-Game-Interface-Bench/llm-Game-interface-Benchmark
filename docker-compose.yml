@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   nginx:
     build: ./nginx
@@ -17,7 +15,10 @@ services:
       - ./api-server:/app
     environment:
       - DOCKER_ENV=true
-      - DATABASE_URL=sqlite:///./fastapi.db
+      - DATABASE_URL=postgresql://user:password@db:5432/fastapi_db
+    depends_on:
+      db:
+        condition: service_healthy
 
   test-server:
     build: ./test-server
@@ -27,3 +28,22 @@ services:
       - ./test-server:/app
     environment:
       - DOCKER_ENV=true
+
+  db:
+    build: ./postgres-server
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: fastapi_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d fastapi_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
