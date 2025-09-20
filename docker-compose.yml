@@ -30,7 +30,7 @@ services:
       - DOCKER_ENV=true
 
   db:
-    image: postgres:13
+    build: ./postgres-server
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
