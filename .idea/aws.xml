@@ -8,4 +8,7 @@
       </list>
     </option>
   </component>
+  <component name="connectionManager">
+    <option name="activeConnectionId" value="sso-session:d-9066274342" />
+  </component>
 </project>
