@@ -21,6 +21,18 @@ services:
       db:
         condition: service_healthy
 
+  prompt-tester:
+    build: ./prompt-tester
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./prompt-tester:/app
+    environment:
+      - API_SERVER_URL=http://api-server:8000
+      - API_PROMPT_PATH=/api/sam/gen
+    depends_on:
+      - api-server
+
   test-server:
     build: ./test-server
     ports:

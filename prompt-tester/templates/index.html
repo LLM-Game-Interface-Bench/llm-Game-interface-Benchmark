@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prompt Tester</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f7f7f9;
+        color: #222;
+        margin: 0;
+      }
+      header {
+        background: #1f2933;
+        color: #fff;
+        padding: 1.5rem;
+        text-align: center;
+      }
+      main {
+        max-width: 960px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      form {
+        background: #fff;
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        display: grid;
+        gap: 1rem;
+      }
+      label {
+        font-weight: 600;
+      }
+      textarea, input[type="text"] {
+        width: 100%;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 0.75rem;
+        resize: vertical;
+        min-height: 90px;
+        font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+        font-size: 0.95rem;
+      }
+      textarea#prompt {
+        min-height: 120px;
+      }
+      button {
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.2s ease-in-out;
+      }
+      button:hover {
+        background: #1d4ed8;
+      }
+      .status {
+        font-weight: 600;
+        min-height: 1.5rem;
+      }
+      .status[data-state="pending"] {
+        color: #d97706;
+      }
+      .status[data-state="success"] {
+        color: #15803d;
+      }
+      .status[data-state="error"] {
+        color: #b91c1c;
+      }
+      pre {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 1.5rem;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 0.95rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>LLM Prompt Tester</h1>
+      <p>Send prompts through the FastAPI pipeline and inspect the result.</p>
+    </header>
+    <main>
+      <form id="prompt-form">
+        <div>
+          <label for="prompt">Prompt</label>
+          <textarea id="prompt" placeholder="Describe what the agent should do..." required></textarea>
+        </div>
+        <div>
+          <label for="game-api">Game API (one per line, optional)</label>
+          <textarea id="game-api" placeholder="Game.player:MoveRight()"></textarea>
+        </div>
+        <div>
+          <label for="game-state">Game State JSON (optional)</label>
+          <textarea
+            id="game-state"
+            placeholder='{"tick": 0, "map": {"layout": [["Floor"]], "width": 1, "height": 1}, "player_location": {"x": 0, "y": 0}}'
+          ></textarea>
+        </div>
+        <button type="submit">Send Prompt</button>
+        <div id="status" class="status"></div>
+      </form>
+      <section aria-live="polite" style="margin-top: 2rem;">
+        <h2>Response</h2>
+        <pre id="result">Submit a prompt to see the plan and script.</pre>
+      </section>
+    </main>
+    <script type="module" src="/static/app.js"></script>
+  </body>
+</html>
