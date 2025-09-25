@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from entities.episode import Episode
-from schemas.episode import EpisodeCreate
+from .entity import Episode
+from .schema import EpisodeCreate
 
 class EpisodeService:
     def __init__(self, db: Session):

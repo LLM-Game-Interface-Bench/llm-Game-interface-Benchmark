@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Integer, Float, DateTime, JSON
-from .base import BaseEntity
+from common.base_entity import BaseEntity
 
 class Episode(BaseEntity):
     __tablename__ = "episodes"

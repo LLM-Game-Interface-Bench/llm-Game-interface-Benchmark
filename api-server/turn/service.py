@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from entities.turn import Turn
-from schemas.turn import TurnCreate
+from .entity import Turn
+from .schema import TurnCreate
 
 class TurnService:
     def __init__(self, db: Session):

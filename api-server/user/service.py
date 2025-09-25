@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from entities.user import User
-from schemas.user import UserCreate
+from .entity import User
+from .schema import UserCreate
 
 class UserService:
     def __init__(self, db: Session):

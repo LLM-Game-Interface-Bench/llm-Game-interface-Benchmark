@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Integer, JSON
-from .base import BaseEntity
+from common.base_entity import BaseEntity
 
 class Turn(BaseEntity):
     __tablename__ = "turns"

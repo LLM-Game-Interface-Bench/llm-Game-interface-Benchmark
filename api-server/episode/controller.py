@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from typing import List
 
-from config.database import get_db
-from services.episode_service import EpisodeService
-from schemas.episode import Episode, EpisodeCreate
+from common.database import get_db
+from .service import EpisodeService
+from .schema import Episode, EpisodeCreate
 
 router = APIRouter(prefix="/episodes", tags=["episodes"])
 

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, DateTime
 from sqlalchemy.sql import func
-from config.database import Base
+from .database import Base
 
 class BaseEntity(Base):
     __abstract__ = True

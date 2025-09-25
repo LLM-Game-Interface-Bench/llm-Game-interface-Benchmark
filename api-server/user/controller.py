@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 
-from config.database import get_db
-from services.user_service import UserService
-from schemas.user import User, UserCreate
+from common.database import get_db
+from .service import UserService
+from .schema import User, UserCreate
 
 router = APIRouter(prefix="/users", tags=["users"])
 

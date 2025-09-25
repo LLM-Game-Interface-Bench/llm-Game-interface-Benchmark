@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from typing import List
 
-from config.database import get_db
-from services.turn_service import TurnService
-from schemas.turn import Turn, TurnCreate
+from common.database import get_db
+from .service import TurnService
+from .schema import Turn, TurnCreate
 
 router = APIRouter(prefix="/turns", tags=["turns"])
 

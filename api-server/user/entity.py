@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String
-from .base import BaseEntity
+from common.base_entity import BaseEntity
 
 class User(BaseEntity):
     __tablename__ = "users"
