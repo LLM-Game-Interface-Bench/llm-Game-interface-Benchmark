@@ -12,8 +12,7 @@ class TurnCreate(TurnBase):
     pass
 
 class Turn(TurnBase):
+    model_config = {"from_attributes": True}
+    
     id: int
     created_at: datetime
-
-    class Config:
-        from_attributes = True

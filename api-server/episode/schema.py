@@ -17,10 +17,9 @@ class EpisodeCreate(EpisodeBase):
     started_at: datetime
 
 class Episode(EpisodeBase):
+    model_config = {"from_attributes": True}
+    
     id: int
     created_at: datetime
     ended_at: Optional[datetime] = None
     started_at: datetime
-
-    class Config:
-        from_attributes = True
