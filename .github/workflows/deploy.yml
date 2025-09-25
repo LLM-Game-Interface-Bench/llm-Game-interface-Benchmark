@@ -21,7 +21,6 @@ jobs:
           cd /home/${{ secrets.AZURE_VM_USERNAME }}/fastAPIServer
           git pull origin deploy-test
           docker-compose down
-          echo "SOONSOON_API_KEY=${{ secrets.SOONSOON_API_KEY }}" > .env.prod
-          echo "SOONSOON_API_ADDRESS=${{ secrets.SOONSOON_API_ADDRESS }}" >> .env.prod
-          export $(cat .env.prod | xargs)
+          echo "SOONSOON_API_KEY=${{ secrets.SOONSOON_API_KEY }}" > .env
+          echo "SOONSOON_API_ADDRESS=${{ secrets.SOONSOON_API_ADDRESS }}" >> .env
           docker-compose up --build -d
