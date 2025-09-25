@@ -16,6 +16,7 @@ services:
     environment:
       - DOCKER_ENV=true
       - DATABASE_URL=postgresql://user:password@db:5432/fastapi_db
+      - SAM_API_KEY=${SAM_API_KEY}
     depends_on:
       db:
         condition: service_healthy

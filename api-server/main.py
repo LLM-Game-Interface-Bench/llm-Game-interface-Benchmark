@@ -9,28 +9,51 @@ import schemas
 from database import SessionLocal, engine, get_db
 from services import UserService
 
+from prompt_service import PromptService
+
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="FastAPI Server", version="1.0.0")
+prompt_service = PromptService()
+
 
 @app.get("/")
 def read_root():
     return {"message": "FastAPI Server is running!"}
+
+
+@app.get("/api/connection-test")
+def connection_test():
+    return "hello!"
+
+
+@app.post("/api/sam/test", response_model=schemas.PromptEchoResponse)
+def sam_prompt_test(payload: schemas.PromptEchoRequest):
+    return schemas.PromptEchoResponse(prompt=payload.prompt)
+
+
+@app.post("/api/sam/gen", response_model=schemas.SAMGenerateResponse)
+def sam_generate_plan(payload: schemas.SAMGenerateRequest):
+    return prompt_service.generate_plan(payload)
+
 
 @app.post("/users/", response_model=schemas.User)
 def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
     user_service = UserService(db)
     return user_service.create_user(user)
 
+
 @app.get("/users/", response_model=List[schemas.User])
 def read_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     user_service = UserService(db)
     return user_service.get_users(skip, limit)
 
+
 @app.get("/users/{user_id}", response_model=schemas.User)
 def read_user(user_id: int, db: Session = Depends(get_db)):
     user_service = UserService(db)
     return user_service.get_user_by_id(user_id)
+
 
 @app.get("/test-simple")
 def get_test_simple():
@@ -42,6 +65,7 @@ def get_test_simple():
         return response.json()
     except requests.exceptions.RequestException as e:
         return {"error": f"테스트 서버 연결 실패: {str(e)}"}
+
 
 @app.get("/test-episode")
 def get_test_episode():
