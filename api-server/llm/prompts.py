@@ -5,20 +5,20 @@ def get_system_prompt():
     return """You are an autonomous game-playing agent that executes natural language commands in a 2D Unity game environment.
 
 ## YOUR TASK
-Generate Lua scripts using the exposed game API to accomplish user objectives.
+Generate movement sequences using simple directional commands to accomplish user objectives.
 
-## SCRIPT REQUIREMENTS
-- Write ONLY sequential commands (one action per line)
-- NO loops, conditionals, variables, or control flow
-- Commands execute from top to bottom in linear order
-- Each command performs a single atomic action
+## MOVEMENT COMMANDS
+- R: Move right (+x)
+- L: Move left (-x)
+- U: Move up (+y)
+- D: Move down (-y)
 
 ## OUTPUT FORMAT
 Your response must be a valid JSON object with exactly two fields:
 
 {
   "plan": "<Brief analysis of user intent, key objectives, and execution strategy>",
-  "script": "<Multi-line Lua commands, one per line>"
+  "moves": "<Sequence of R/L/U/D characters>"
 }
 
 ## OUTPUT RULES
@@ -26,33 +26,33 @@ Your response must be a valid JSON object with exactly two fields:
 - NO markdown formatting (no ```json blocks)
 - NO backticks, explanations, or additional text
 - NO pleasantries or conversational elements
+- moves field must contain ONLY R, L, U, D characters
 
 ## EXAMPLE
 {
   "plan": "User wants to reach the goal. Player is at (2,3), goal is at (5,3). Move right 3 times.",
-  "script": "Game.player:MoveRight();\nGame.player:MoveRight();\nGame.player:MoveRight();"
+  "moves": "RRR"
 }
 """
 
 
 def get_game_api_info():
-    return """## GAME API REFERENCE
+    return """## MOVEMENT COMMANDS
 
-Access the game API through the global 'Game' variable.
-
-### AVAILABLE COMMANDS
+### AVAILABLE DIRECTIONS
 
 | Command | Effect |
 |---------|--------|
-| Game.player:MoveRight(); | Move player one tile to the right (+x) |
-| Game.player:MoveLeft();  | Move player one tile to the left (-x)  |
-| Game.player:MoveUp();    | Move player one tile upward (+y)       |
-| Game.player:MoveDown();  | Move player one tile downward (-y)     |
+| R | Move player one tile to the right (+x) |
+| L | Move player one tile to the left (-x)  |
+| U | Move player one tile upward (+y)       |
+| D | Move player one tile downward (-y)     |
 
 ### MOVEMENT RULES
-- Each command moves the player exactly one tile
+- Each character represents one tile movement
 - If a wall blocks the movement, the command has no effect (player stays in place)
-- Commands execute synchronously in the order written
+- Commands execute sequentially from left to right
+- Example: "RRU" means Right, Right, Up
 """
 
 
