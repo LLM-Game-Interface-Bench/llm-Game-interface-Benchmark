@@ -13,10 +13,8 @@ class LLMService:
 
     async def game_chat(self, message: str, game_state: dict = None) -> LLMResponse:
 
-        # 기존 시스템 프롬프트 가져오기
+        # add system prompt text
         system_prompt = get_system_prompt()
-
-        # 게임 API 정보 추가
         api_info = get_game_api_info()
         state_info = get_game_state_info()
 
