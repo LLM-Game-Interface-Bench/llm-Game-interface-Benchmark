@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from .service import LLMService
-from .schema import ChatRequest, LLMRequest, LLMResponse
+from .schema import ChatRequest, LLMRequest, LLMResponse, GameChatRequest
 from common.schemas.game_request import GameRequest
 from common.schemas.game_response import GameResponse
 from common.services.game_state_service import GameStateService
