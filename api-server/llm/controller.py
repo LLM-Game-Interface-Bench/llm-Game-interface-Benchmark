@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from .service import LLMService
-from .schema import ChatRequest, LLMRequest, LLMResponse, GameChatRequest
+from .schema import ChatRequest, LLMRequest, LLMResponse
 from common.schemas.game_request import GameRequest
 from common.schemas.game_response import GameResponse
 from common.services.game_state_service import GameStateService
@@ -26,18 +26,18 @@ async def generate(request: LLMRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/chat/game", response_model=LLMResponse)
-async def game_chat_endpoint(request: GameChatRequest):
-    """게임용 채팅 - Lua 스크립트 생성"""
-    try:
-        return await llm_service.game_chat(request.message, request.game_state)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+# @router.post("/chat/game", response_model=LLMResponse)
+# async def game_chat_endpoint(request: ChatRequest):
+#     """게임용 채팅 - Lua 스크립트 생성"""
+#     try:
+#         return await llm_service.game_chat(request.message, request.game_state)
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/health")
 async def health_check():
     """LLM API 상태 확인"""
-    llm_service = LLMService()
+    # llm_service = LLMService()
     return await llm_service.health_check()
 
 @router.post("/game-script", response_model=GameResponse)
