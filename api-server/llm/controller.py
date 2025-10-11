@@ -7,11 +7,13 @@ from common.services.game_state_service import GameStateService
 
 router = APIRouter(prefix="/llm", tags=["llm"])
 
+# 전역 LLMService 인스턴스 (한 번만 생성)
+llm_service = LLMService()
+
 @router.post("/chat", response_model=LLMResponse)
 async def chat(request: ChatRequest):
     """간단한 채팅 테스트"""
     try:
-        llm_service = LLMService()
         return await llm_service.simple_chat(request)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -20,8 +22,15 @@ async def chat(request: ChatRequest):
 async def generate(request: LLMRequest):
     """전체 LLM 요청 처리"""
     try:
-        llm_service = LLMService()
         return await llm_service.generate_text(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/chat/game", response_model=LLMResponse)
+async def game_chat_endpoint(request: GameChatRequest):
+    """게임용 채팅 - Lua 스크립트 생성"""
+    try:
+        return await llm_service.game_chat(request.message, request.game_state)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
