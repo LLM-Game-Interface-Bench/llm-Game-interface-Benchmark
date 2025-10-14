@@ -42,15 +42,20 @@ class EpisodeService:
             # 프롬프트 생성 메시지 구성
             prompt_message = f"""게임 상황: {game_context}
 
-이 게임 상황에서 플레이어가 할 법한 자연어 요청 10개를 생성해주세요.
-각 요청은 한 줄씩 번호 없이 출력해주세요.
+이 게임 상황에서 플레이어가 할 법한 명령문 형태의 자연어 요청 10개를 생성해주세요.
+각 요청은 '~를 해라', '~하세요' 같은 명령문 형태로 한 줄씩 번호 없이 출력해주세요.
 
 예시:
 Move to the goal
-Explore the upper area
 Go to the stairs
-Find the nearest item
-Avoid the enemies"""
+Explore the upper area
+Find the exit
+Avoid the walls
+Head towards the target
+Navigate to the next level
+Search for items
+Reach the destination
+Move carefully forward"""
             
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=prompt_message)],
