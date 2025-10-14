@@ -25,7 +25,7 @@ services:
   test-server:
     build: ./test-server
     ports:
-      - "8001:8001"
+      - "8001:42401"
     volumes:
       - ./test-server:/app
     environment:
