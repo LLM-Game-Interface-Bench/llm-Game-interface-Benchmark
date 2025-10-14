@@ -28,3 +28,14 @@ class EpisodeGenerateResponse(BaseModel):
     generated_prompts: List[str]
     game_context: str
     generation_time: float
+
+class GamePlan(BaseModel):
+    prompt: str
+    script: str
+    process_time: float
+    process_model_id: str
+
+class EpisodeGenerateScriptsResponse(BaseModel):
+    game_plans: List[GamePlan]
+    total_generation_time: float
+    game_context: str
