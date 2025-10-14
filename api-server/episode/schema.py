@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 class EpisodeBase(BaseModel):
     efficiency: int
@@ -23,3 +23,8 @@ class Episode(EpisodeBase):
     created_at: datetime
     ended_at: Optional[datetime] = None
     started_at: datetime
+
+class EpisodeGenerateResponse(BaseModel):
+    generated_prompts: List[str]
+    game_context: str
+    generation_time: float
