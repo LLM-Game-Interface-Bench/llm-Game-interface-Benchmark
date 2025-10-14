@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from .service import LLMService
 from .schema import ChatRequest, LLMRequest, LLMResponse
+from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
 from common.schemas.game_request import GameRequest
 from common.schemas.game_response import GameResponse
 from common.services.game_state_service import GameStateService
@@ -58,41 +59,37 @@ async def generate_game_script(request: GameRequest):
         # 이미 위에서 객체 생성 했음(전역으로)
         # llm_service = LLMService()
 
-        # 모든 게임 정보를 하나의 문자열로 결합
-        message_content = ""
+        # 체계적인 프롬프트 구성
+        message_content = get_system_prompt() + "\n\n"
+        message_content += get_game_api_info() + "\n\n"
+        message_content += get_game_state_info() + "\n\n"
+        
+        # 현재 게임 상태 정보 추가
+        message_content += f"""## CURRENT GAME STATE
 
-        # 규칙 프롬프트 추가
-        if request.rule_prompt:
-            message_content += f"{request.rule_prompt}\n\n"
-
-        # 맵 정보 추가
-        message_content += f"""Map Information:
+Map Information:
 - Width: {request.game_state.map.width}
 - Height: {request.game_state.map.height}
 - Layers: {request.game_state.map.layers}
 
 Map Encoding:
 """
-
-        # 인코딩 정보 추가
+        
         for key, value in request.game_state.map.encoding.items():
             message_content += f"- {key}: {value}\n"
-
+        
         # 맵 데이터 추가
         for layer_idx, layer in enumerate(request.game_state.map.data):
             message_content += f"\nMap Data (Layer {layer_idx}):\n"
             for row in layer:
                 message_content += f"{row}\n"
-
+        
         # 사용 가능한 명령어 추가
-        message_content += f"\nAvailable Commands:\n"
-        for cmd in request.game_state.api:
-            message_content += f"- {cmd}\n"
-
+        message_content += f"\nAvailable Commands: {', '.join(request.game_state.api)}\n"
+        
         # 사용자 요청 추가
-        message_content += f"\nUser Request: {request.user_prompt}\n\nGenerate movement commands to fulfill the user request."
+        message_content += f"\n## USER REQUEST\n{request.user_prompt}"
 
-        # 기존 LLM 서비스 사용
         from .schema import LLMMessage, LLMRequest
 
         llm_request = LLMRequest(
