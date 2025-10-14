@@ -33,7 +33,7 @@ class GamePlan(BaseModel):
     prompt: str
     script: str
     process_time: float
-    model_id: str
+    process_model_id: str
 
 class EpisodeGenerateScriptsResponse(BaseModel):
     game_plans: List[GamePlan]

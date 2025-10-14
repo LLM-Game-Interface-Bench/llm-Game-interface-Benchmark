@@ -96,7 +96,7 @@ def test_generate_scripts():
             for i, plan in enumerate(data['game_plans'], 1):
                 print(f"\n{'='*60}")
                 print(f"{i}. 프롬프트: {plan['prompt']}")
-                print(f"   모델: {plan['model_id']}")
+                print(f"   모델: {plan['process_model_id']}")
                 print(f"   처리 시간: {plan['process_time']:.2f}초")
                 print(f"\n   전체 스크립트:")
                 print(f"   {'-'*50}")

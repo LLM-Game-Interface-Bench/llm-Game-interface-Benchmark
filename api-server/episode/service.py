@@ -40,13 +40,35 @@ class EpisodeService:
             # LLM에게 프롬프트 생성 요청
             llm_service = LLMService()
             
-            # 프롬프트 생성 메시지 구성
-            prompt_message = f"""게임 상황: {game_context}
+            # 전체 게임 정보를 포함한 메시지 구성
+            message_content = ""
+            if request.rule_prompt:
+                message_content += f"{request.rule_prompt}\n\n"
+            
+            message_content += f"""Map Information:
+- Width: {request.game_state.map.width}
+- Height: {request.game_state.map.height}
+- Layers: {request.game_state.map.layers}
 
-이 게임 상황에서 플레이어가 할 법한 명령문 형태의 자연어 요청 10개를 생성해주세요.
-각 요청은 '~를 해라', '~하세요' 같은 명령문 형태로 한 줄씩 번호 없이 출력해주세요.
+Map Encoding:
+"""
+            
+            for key, value in request.game_state.map.encoding.items():
+                message_content += f"- {key}: {value}\n"
+            
+            for layer_idx, layer in enumerate(request.game_state.map.data):
+                message_content += f"\nMap Data (Layer {layer_idx}):\n"
+                for row in layer:
+                    message_content += f"{row}\n"
+            
+            message_content += f"\nAvailable Commands:\n"
+            for cmd in request.game_state.api:
+                message_content += f"- {cmd}\n"
+            
+            message_content += f"""\nBased on this game situation, generate 10 different natural language requests that a player might make.
+Each request should be a command-style instruction in English, one per line, without numbers.
 
-예시:
+Examples:
 Move to the goal
 Go to the stairs
 Explore the upper area
@@ -59,7 +81,7 @@ Reach the destination
 Move carefully forward"""
             
             llm_request = LLMRequest(
-                messages=[LLMMessage(role="user", content=prompt_message)],
+                messages=[LLMMessage(role="user", content=message_content)],
                 model_id=request.target_llm_model or "gemini-2.0-flash-lite",
                 provider="gemini-text"
             )
@@ -167,7 +189,7 @@ Map Encoding:
                 for cmd in request.game_state.api:
                     message_content += f"- {cmd}\\n"
                 
-                message_content += f"\\nUser Request: {prompt}\\n\\nGenerate movement commands to fulfill the user request."
+                message_content += f"\\nUser Request: {prompt}\\n\\nGenerate movement commands to fulfill the user request. Return only the commands separated by newlines, without any markdown formatting or explanations."
                 
                 script_llm_request = LLMRequest(
                     messages=[LLMMessage(role="user", content=message_content)],
@@ -184,7 +206,7 @@ Map Encoding:
                     prompt=prompt,
                     script=script_response.response,
                     process_time=script_process_time,
-                    model_id=script_response.model_id
+                    process_model_id=script_response.model_id
                 )
                 game_plans.append(game_plan)
             
