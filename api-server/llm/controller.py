@@ -113,4 +113,5 @@ Map Encoding:
         )
         
     except Exception as e:
+        print(str(e))
         raise HTTPException(status_code=500, detail=str(e))

@@ -37,3 +37,8 @@ htmlcov/
 
 .DS_Store
 Thumbs.db
+
+!/test-server/build
+!/test-server/build/*.so
+!/test-server/build/build_Data/Plugins/*.so
+!/test-server/build/build_Data/MonoBleedingEdge/x86_64/*.so
