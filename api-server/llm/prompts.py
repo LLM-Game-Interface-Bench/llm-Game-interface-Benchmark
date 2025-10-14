@@ -59,58 +59,75 @@ def get_game_api_info():
 def get_game_state_info():
     return """## GAME STATE STRUCTURE
 
-The game state is a JSON object with three main fields:
+The game state contains a map object with the following structure:
 
-### 1. TICK
-- Type: Integer
-- Represents elapsed in-game time
-
-### 2. MAP
-- Type: Object
-- Fields:
-  - "width": Number of columns
-  - "height": Number of rows
-  - "layout": 2D array of tiles
+### MAP OBJECT
+- "width": Number of columns in the map
+- "height": Number of rows in the map  
+- "layers": Number of map layers (usually 2 for multi-level games)
+- "encoding": Dictionary mapping tile names to numeric values
+- "data": 3D array [layer][row][column] containing numeric tile values
 
 #### COORDINATE SYSTEM
 ```
-layout[x][y] accesses the tile at coordinate (x, y)
+data[layer][row][column] accesses the tile at (column, row) on specified layer
 
-  y↑
-   │  (0,2) (1,2) (2,2)
-   │  (0,1) (1,1) (2,1)
-   │  (0,0) (1,0) (2,0)
-   └──────────────────→ x
+  row↓
+   │  [0,0] [0,1] [0,2]
+   │  [1,0] [1,1] [1,2]
+   │  [2,0] [2,1] [2,2]
+   └──────────────────→ column
 
 Movement directions:
-- MoveRight: x + 1
-- MoveLeft:  x - 1
-- MoveUp:    y + 1
-- MoveDown:  y - 1
+- R (Right): column + 1
+- L (Left):  column - 1
+- U (Up):    row - 1  
+- D (Down):  row + 1
 ```
 
-#### TILE TYPES
-- "Wall": Impassable obstacle (blocks movement)
-- "Floor": Passable empty space
-- "Goal": Target destination tile
+#### TILE ENCODING
+Tiles are represented by numeric values defined in the encoding dictionary:
+- 0: Empty space (passable)
+- 1: Player current position
+- 2: Wall (impassable obstacle)
+- 3: Upstair (layer transition up)
+- 4: Downstair (layer transition down)
+- 5: Goal (target destination)
 
-### 3. PLAYER
-- Type: Object
-- Fields:
-  - "position": Object with "x" and "y" coordinates
-  - Represents current player location in the map layout
+#### MULTI-LAYER MAPS
+- Layer 0: Ground level
+- Layer 1: Upper level
+- Use upstair (3) and downstair (4) to move between layers
+- Player position (1) appears on current layer
+- Goal (5) may be on any layer
 
 ### EXAMPLE GAME STATE
 ```json
 {
-  "tick": 5,
   "map": {
-    "width": 3,
-    "height": 3,
-    "layout": [["Floor", "Floor", "Wall"], ["Floor", "Goal", "Floor"], ...]
-  },
-  "player": {
-    "position": {"x": 0, "y": 0}
+    "width": 5,
+    "height": 5,
+    "layers": 2,
+    "encoding": {
+      "empty": 0,
+      "player": 1,
+      "wall": 2,
+      "upstair": 3,
+      "downstair": 4,
+      "goal": 5
+    },
+    "data": [
+      [
+        [0, 2, 2, 2, 0],
+        [2, 1, 0, 3, 2],
+        [2, 0, 0, 0, 2]
+      ],
+      [
+        [0, 0, 0, 2, 0],
+        [0, 0, 2, 5, 2],
+        [0, 0, 2, 4, 2]
+      ]
+    ]
   }
 }
 ```
