@@ -35,6 +35,13 @@ class GamePlan(BaseModel):
     process_time: float
     process_model_id: str
 
+class EpisodeGenerateRequest(BaseModel):
+    target_llm_model: Optional[str] = None
+
+class EpisodeGenerateScriptsRequest(BaseModel):
+    prompts: List[str]
+    target_llm_model: Optional[str] = None
+
 class EpisodeGenerateScriptsResponse(BaseModel):
     game_plans: List[GamePlan]
     total_generation_time: float

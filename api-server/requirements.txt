@@ -3,6 +3,7 @@ uvicorn==0.24.0
 sqlalchemy==2.0.23
 python-dotenv==1.0.0
 requests==2.31.0
+httpx==0.25.2
 psycopg2-binary==2.9.9
 
 # RAG 관련 의존성
