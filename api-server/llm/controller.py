@@ -29,6 +29,7 @@ async def generate(request: LLMRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
 # @router.post("/chat/game", response_model=LLMResponse)
 # async def game_chat_endpoint(request: ChatRequest):
 #     """게임용 채팅 - Lua 스크립트 생성"""
@@ -63,7 +64,7 @@ async def generate_game_script(request: GameRequest):
         message_content = get_system_prompt() + "\n\n"
         message_content += get_game_api_info() + "\n\n"
         message_content += get_game_state_info() + "\n\n"
-        
+
         # 현재 게임 상태 정보 추가
         message_content += f"""## CURRENT GAME STATE
 
@@ -74,19 +75,21 @@ Map Information:
 
 Map Encoding:
 """
-        
+
         for key, value in request.game_state.map.encoding.items():
             message_content += f"- {key}: {value}\n"
-        
+
         # 맵 데이터 추가
         for layer_idx, layer in enumerate(request.game_state.map.data):
             message_content += f"\nMap Data (Layer {layer_idx}):\n"
             for row in layer:
                 message_content += f"{row}\n"
-        
+
         # 사용 가능한 명령어 추가
-        message_content += f"\nAvailable Commands: {', '.join(request.game_state.api)}\n"
-        
+        message_content += (
+            f"\nAvailable Commands: {', '.join(request.game_state.api)}\n"
+        )
+
         # 사용자 요청 추가
         message_content += f"\n## USER REQUEST\n{request.user_prompt}"
 
@@ -95,13 +98,14 @@ Map Encoding:
         llm_request = LLMRequest(
             messages=[LLMMessage(role="user", content=message_content)],
             model_id=request.target_llm_model or "gemini-2.0-flash-lite",
-            provider="gemini-text"
+            provider="gemini-text",
         )
 
         # LLM 호출 전 요청 데이터 로깅
         print("=== SAM API로 전송되는 데이터 ===")
         print(
-            f"요청 데이터: {json.dumps(llm_request.model_dump(), indent=2, ensure_ascii=False)}")
+            f"요청 데이터: {json.dumps(llm_request.model_dump(), indent=2, ensure_ascii=False)}"
+        )
         print("=" * 50)
 
         start_time = time.time()
@@ -109,22 +113,30 @@ Map Encoding:
         process_time = time.time() - start_time
 
         # 응답 처리 (게임 전용 로직 적용)
-        processed_response = llm_service._process_game_response(llm_response.response)
-        
+        # processed_response = llm_service._process_game_response(llm_response.response)
+
         # JSON에서 실제 script 필드만 추출
         try:
-            import json
-            response_data = json.loads(processed_response)
-            final_script = response_data.get('script', processed_response)
+            # 마크다운 코드 블록 제거
+            response_text = llm_response.response
+            if '```json' in response_text:
+                start = response_text.find('```json') + 7
+                end = response_text.find('```', start)
+                response_text = response_text[start:end].strip()
+            
+            response_data = json.loads(response_text)
+            final_script = response_data.get("moves", llm_response.response)
         except:
-            final_script = processed_response
+            final_script = llm_response.response
 
         # 게임 응답 생성
         return GameResponse(
             process_llm_model=llm_response.model_id,
             process_time=process_time,
-            script=final_script
+            script=final_script,
+            promptTokenCount=llm_response.usageMetadata.promptTokenCount,
+            candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
+            totalTokenCount=llm_response.usageMetadata.totalTokenCount,
         )
-
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
