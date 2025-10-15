@@ -117,7 +117,7 @@ class EpisodeService:
         async with httpx.AsyncClient(timeout=10.0) as client:
             for url in TEST_SERVER_URLS:
                 try:
-                    response = await client.get(f"{url}/game_state")
+                    response = await client.get(f"{url}/game-state")
                     response.raise_for_status()
                     game_data = response.json()["game_state"]
                     break

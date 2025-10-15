@@ -59,12 +59,12 @@ async def test_8001_simulate_endpoint():
     
     print("=== 8001번 포트 /simulate 엔드포인트 테스트 ===")
     
-    test_script = "move_forward()\nturn_right()\nmove_forward()"
+    test_script = "UUUUDL"
     
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
-                "http://localhost:8001/simulate",
+                "http://test-server:8001/simulate",
                 json={"script": test_script},
                 headers={"Content-Type": "application/json"}
             )

@@ -103,6 +103,8 @@ class LLMService:
         if not moves:
             return ""
         
+        return moves
+
         lua_commands = []
         for move in moves:
             move_upper = move.upper()

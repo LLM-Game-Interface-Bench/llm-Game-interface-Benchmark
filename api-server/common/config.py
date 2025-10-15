@@ -26,7 +26,7 @@ import os
 
 # Docker 환경 감지
 if os.getenv("DOCKER_ENV"):
-    TEST_SERVER_URL = "http://test-server:42401"
+    TEST_SERVER_URL = "http://test-server:8001"
 else:
     TEST_SERVER_URL = "http://localhost:8001"
 
