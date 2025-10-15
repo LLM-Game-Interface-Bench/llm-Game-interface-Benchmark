@@ -32,6 +32,7 @@ class GamePlan(BaseModel):
     script: str
     process_time: float
     process_model_id: str
+    plan: Optional[str] = None  # LLM이 생성한 계획 설명
 
 class EpisodeGenerateRequest(BaseModel):
     target_llm_model: Optional[str] = None

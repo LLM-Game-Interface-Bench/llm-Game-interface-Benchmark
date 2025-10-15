@@ -2,13 +2,12 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from .entity import Episode
 from .schema import EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest, GamePlan
-from common.config import RULE_PROMPT, TEST_SERVER_URL
-from llm.service import LLMService
-from llm.schema import LLMMessage, LLMRequest
+from common.config import TEST_SERVER_URLS
+from common.schemas.game_request import GameRequest, GameState, MapData
+from common.schemas.game_response import GameResponse
 import time
-import re
-import asyncio
 import httpx
+from typing import List
 
 class EpisodeService:
     def __init__(self, db: Session):
@@ -31,134 +30,62 @@ class EpisodeService:
         return db_episode
     
     async def generate_prompts(self, request: EpisodeGenerateRequest) -> EpisodeGenerateResponse:
-        """게임 상태 기반 프롬프트 10개 생성"""
-        start_time = time.time()
-        
+        """8001 포트에서 게임 상태를 가져와 프롬프트 10개 생성"""
         try:
-            # 8001 포트에서 게임 상태 가져오기
-            async with httpx.AsyncClient() as client:
-                response = await client.get(f"{TEST_SERVER_URL}/game_state")
-                response.raise_for_status()
-                game_data = response.json()
+            # 게임 상태 가져오기
+            game_state = await self._get_game_state()
             
-            game_state = game_data["game_state"]
-            
-            # LLM에게 프롬프트 생성 요청
-            llm_service = LLMService()
-            
-            message_content = f"{RULE_PROMPT}\n\n"
-            message_content += f"""Map Information:
-- Width: {game_state['map']['width']}
-- Height: {game_state['map']['height']}
-- Layers: {game_state['map']['layers']}
-
-Map Encoding:
-"""
-            
-            for key, value in game_state['map']['encoding'].items():
-                message_content += f"- {key}: {value}\n"
-            
-            for layer_idx, layer in enumerate(game_state['map']['data']):
-                message_content += f"\nMap Data (Layer {layer_idx}):\n"
-                for row in layer:
-                    message_content += f"{row}\n"
-            
-            message_content += f"\nAvailable Commands:\n"
-            for cmd in game_state['api']:
-                message_content += f"- {cmd}\n"
-            
-            message_content += f"""\nBased on this game situation, generate 10 different natural language requests that a player might make.
-Each request should be a command-style instruction in English, one per line, without numbers.
-
-Examples:
-Move to the goal
-Go to the stairs
-Explore the upper area
-Find the exit
-Avoid the walls
-Head towards the target
-Navigate to the next level
-Search for items
-Reach the destination
-Move carefully forward"""
-            
-            llm_request = LLMRequest(
-                messages=[LLMMessage(role="user", content=message_content)],
-                model_id=request.target_llm_model or "gemini-2.0-flash-lite",
-                provider="gemini-text"
+            # 프롬프트 생성을 위한 특별한 요청
+            prompt_generation_request = GameRequest(
+                user_prompt='''
+                This is API call for generating prompts. This call shares the codes for making scripts, so you should ignore the commands that order you to generate movement scripts.
+                Based on this game situation, generate 10 different natural language commands that a player might use to navigate and complete objectives.           
+                Each command should be a simple, actionable instruction. Return only the natural prompt, one per line, without numbers or formatting.
+                
+                ''',
+                game_state=game_state,
+                target_llm_model=request.target_llm_model
             )
             
-            llm_response = await llm_service.generate_text(llm_request)
-            generated_prompts = self._parse_prompts(llm_response.response)
+            # LLM Controller 호출
+            response = await self._call_llm_game_script(prompt_generation_request)
             
-            generation_time = time.time() - start_time
+            # 응답에서 프롬프트 리스트 추출
+            generated_prompts = self._parse_prompts_from_script(response.script)
             
-            return EpisodeGenerateResponse(
-                generated_prompts=generated_prompts
-            )
+            return EpisodeGenerateResponse(generated_prompts=generated_prompts)
             
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"프롬프트 생성 실패: {str(e)}")
-    
 
-    
-    def _parse_prompts(self, llm_response: str) -> list[str]:
-        """LLM 응답에서 프롬프트 리스트 추출"""
-        if not llm_response:
-            return ["Move to the goal", "Explore the area", "Find the exit"]
-        
-        lines = llm_response.strip().split('\n')
-        prompts = []
-        
-        for line in lines:
-            # 빈 줄 제거
-            line = line.strip()
-            if not line:
-                continue
-            
-            # 번호 제거 (1., 2., -, * 등)
-            line = re.sub(r'^[0-9]+\.\\s*', '', line)
-            line = re.sub(r'^[-*]\\s*', '', line)
-            
-            # 유효한 프롬프트만 추가
-            if line and len(line) > 3:
-                prompts.append(line)
-        
-        # 최소 1개는 보장
-        if not prompts:
-            return ["Move to the goal"]
-        
-        return prompts[:10]
-    
     async def generate_scripts_from_prompts(self, request: EpisodeGenerateScriptsRequest) -> EpisodeGenerateScriptsResponse:
-        """먼저 프롬프트 10개 생성 후 각각으로 스크립트 생성"""
+        """각 프롬프트에 대해 LLM Controller의 /game-script 호출"""
         start_time = time.time()
         
         try:
+            game_state = await self._get_game_state()
             game_plans = []
-            llm_service = LLMService()
             
             for prompt in request.prompts:
                 script_start_time = time.time()
                 
-                message_content = f"""User Request: {prompt}
-
-Generate movement commands to fulfill the user request. Return only the commands separated by newlines, without any markdown formatting or explanations."""
-                
-                script_llm_request = LLMRequest(
-                    messages=[LLMMessage(role="user", content=message_content)],
-                    model_id=request.target_llm_model or "gemini-2.0-flash-lite",
-                    provider="gemini-text"
+                # GameRequest 생성
+                game_request = GameRequest(
+                    user_prompt=prompt,
+                    game_state=game_state,
+                    target_llm_model=request.target_llm_model
                 )
                 
-                script_response = await llm_service.generate_text(script_llm_request)
+                # LLM Controller 호출
+                response = await self._call_llm_game_script(game_request)
+                
                 script_process_time = time.time() - script_start_time
                 
                 game_plan = GamePlan(
                     prompt=prompt,
-                    script=script_response.response,
+                    script=response.script,
                     process_time=script_process_time,
-                    process_model_id=script_response.model_id
+                    process_model_id=response.process_llm_model
                 )
                 game_plans.append(game_plan)
             
@@ -167,8 +94,50 @@ Generate movement commands to fulfill the user request. Return only the commands
             return EpisodeGenerateScriptsResponse(
                 game_plans=game_plans,
                 total_generation_time=total_generation_time,
-                game_context="Generated from provided prompts"
+                game_context="Generated using LLM game-script endpoint"
             )
             
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"스크립트 생성 실패: {str(e)}")
+
+    async def _get_game_state(self) -> GameState:
+        """8001 포트에서 게임 상태 가져오기"""
+        game_data = None
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            for url in TEST_SERVER_URLS:
+                try:
+                    response = await client.get(f"{url}/game_state")
+                    response.raise_for_status()
+                    game_data = response.json()["game_state"]
+                    break
+                except Exception:
+                    continue
+            
+            if not game_data:
+                raise Exception("test-server에 연결할 수 없습니다. 모든 URL 시도 실패")
+        
+        # GameState 객체로 변환
+        map_data = MapData(**game_data["map"])
+        return GameState(map=map_data, api=game_data["api"])
+
+    async def _call_llm_game_script(self, game_request: GameRequest) -> GameResponse:
+        """LLM Controller의 /game-script 엔드포인트 호출"""
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                "http://localhost:8000/llm/game-script",  # 내부 호출
+                json=game_request.model_dump(),
+                headers={"Content-Type": "application/json"}
+            )
+            response.raise_for_status()
+            return GameResponse(**response.json())
+
+    def _parse_prompts_from_script(self, script: str) -> List[str]:
+        """스크립트에서 프롬프트 리스트 추출 (간단한 파싱)"""
+        if not script:
+            return ["Move to the goal", "Explore the area", "Find the exit"]
+        
+        # 줄바꿈으로 분리하고 정리
+        lines = [line.strip() for line in script.split('\n') if line.strip()]
+        
+        # 최대 10개까지만
+        return lines[:10] if lines else ["Move to the goal"]
