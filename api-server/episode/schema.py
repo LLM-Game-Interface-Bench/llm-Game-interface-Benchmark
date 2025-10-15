@@ -26,14 +26,19 @@ class Episode(EpisodeBase):
 
 class EpisodeGenerateResponse(BaseModel):
     generated_prompts: List[str]
-    game_context: str
-    generation_time: float
 
 class GamePlan(BaseModel):
     prompt: str
     script: str
     process_time: float
     process_model_id: str
+
+class EpisodeGenerateRequest(BaseModel):
+    target_llm_model: Optional[str] = None
+
+class EpisodeGenerateScriptsRequest(BaseModel):
+    prompts: List[str]
+    target_llm_model: Optional[str] = None
 
 class EpisodeGenerateScriptsResponse(BaseModel):
     game_plans: List[GamePlan]

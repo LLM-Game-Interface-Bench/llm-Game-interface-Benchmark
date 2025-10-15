@@ -1,13 +1,14 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from .entity import Episode
-from .schema import EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, GamePlan
-from common.schemas.game_request import GameRequest
+from .schema import EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest, GamePlan
+from common.config import RULE_PROMPT, TEST_SERVER_URL
 from llm.service import LLMService
 from llm.schema import LLMMessage, LLMRequest
 import time
 import re
 import asyncio
+import httpx
 
 class EpisodeService:
     def __init__(self, db: Session):
@@ -29,40 +30,41 @@ class EpisodeService:
             raise HTTPException(status_code=404, detail="Episode not found")
         return db_episode
     
-    async def generate_prompts(self, request: GameRequest) -> EpisodeGenerateResponse:
+    async def generate_prompts(self, request: EpisodeGenerateRequest) -> EpisodeGenerateResponse:
         """게임 상태 기반 프롬프트 10개 생성"""
         start_time = time.time()
         
         try:
-            # 게임 상황 요약 생성
-            game_context = self._create_game_context(request)
+            # 8001 포트에서 게임 상태 가져오기
+            async with httpx.AsyncClient() as client:
+                response = await client.get(f"{TEST_SERVER_URL}/game_state")
+                response.raise_for_status()
+                game_data = response.json()
+            
+            game_state = game_data["game_state"]
             
             # LLM에게 프롬프트 생성 요청
             llm_service = LLMService()
             
-            # 전체 게임 정보를 포함한 메시지 구성
-            message_content = ""
-            if request.rule_prompt:
-                message_content += f"{request.rule_prompt}\n\n"
-            
+            message_content = f"{RULE_PROMPT}\n\n"
             message_content += f"""Map Information:
-- Width: {request.game_state.map.width}
-- Height: {request.game_state.map.height}
-- Layers: {request.game_state.map.layers}
+- Width: {game_state['map']['width']}
+- Height: {game_state['map']['height']}
+- Layers: {game_state['map']['layers']}
 
 Map Encoding:
 """
             
-            for key, value in request.game_state.map.encoding.items():
+            for key, value in game_state['map']['encoding'].items():
                 message_content += f"- {key}: {value}\n"
             
-            for layer_idx, layer in enumerate(request.game_state.map.data):
+            for layer_idx, layer in enumerate(game_state['map']['data']):
                 message_content += f"\nMap Data (Layer {layer_idx}):\n"
                 for row in layer:
                     message_content += f"{row}\n"
             
             message_content += f"\nAvailable Commands:\n"
-            for cmd in request.game_state.api:
+            for cmd in game_state['api']:
                 message_content += f"- {cmd}\n"
             
             message_content += f"""\nBased on this game situation, generate 10 different natural language requests that a player might make.
@@ -86,41 +88,19 @@ Move carefully forward"""
                 provider="gemini-text"
             )
             
-            # LLM 호출
             llm_response = await llm_service.generate_text(llm_request)
-            
-            # 응답에서 프롬프트 추출
             generated_prompts = self._parse_prompts(llm_response.response)
             
             generation_time = time.time() - start_time
             
             return EpisodeGenerateResponse(
-                generated_prompts=generated_prompts,
-                game_context=game_context,
-                generation_time=generation_time
+                generated_prompts=generated_prompts
             )
             
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"프롬프트 생성 실패: {str(e)}")
     
-    def _create_game_context(self, request: GameRequest) -> str:
-        """게임 상태를 요약한 컨텍스트 생성"""
-        map_info = request.game_state.map
-        
-        # 플레이어 위치 찾기
-        player_pos = None
-        for layer_idx, layer in enumerate(map_info.data):
-            for row_idx, row in enumerate(layer):
-                for col_idx, cell in enumerate(row):
-                    if cell == map_info.encoding.get("player", 1):
-                        player_pos = (layer_idx, row_idx, col_idx)
-                        break
-        
-        context = f"{map_info.width}x{map_info.height} map with {map_info.layers} layers"
-        if player_pos:
-            context += f", player at layer {player_pos[0]} position ({player_pos[1]},{player_pos[2]})"
-        
-        return context
+
     
     def _parse_prompts(self, llm_response: str) -> list[str]:
         """LLM 응답에서 프롬프트 리스트 추출"""
@@ -150,46 +130,20 @@ Move carefully forward"""
         
         return prompts[:10]
     
-    async def generate_scripts_from_prompts(self, request: GameRequest) -> EpisodeGenerateScriptsResponse:
+    async def generate_scripts_from_prompts(self, request: EpisodeGenerateScriptsRequest) -> EpisodeGenerateScriptsResponse:
         """먼저 프롬프트 10개 생성 후 각각으로 스크립트 생성"""
         start_time = time.time()
         
         try:
-            # 1. 먼저 프롬프트 10개 생성
-            prompt_response = await self.generate_prompts(request)
-            
-            # 2. 각 프롬프트로 스크립트 생성
             game_plans = []
             llm_service = LLMService()
             
-            for prompt in prompt_response.generated_prompts:
+            for prompt in request.prompts:
                 script_start_time = time.time()
                 
-                message_content = ""
-                if request.rule_prompt:
-                    message_content += f"{request.rule_prompt}\\n\\n"
-                
-                message_content += f"""Map Information:
-- Width: {request.game_state.map.width}
-- Height: {request.game_state.map.height}
-- Layers: {request.game_state.map.layers}
+                message_content = f"""User Request: {prompt}
 
-Map Encoding:
-"""
-                
-                for key, value in request.game_state.map.encoding.items():
-                    message_content += f"- {key}: {value}\\n"
-                
-                for layer_idx, layer in enumerate(request.game_state.map.data):
-                    message_content += f"\\nMap Data (Layer {layer_idx}):\\n"
-                    for row in layer:
-                        message_content += f"{row}\\n"
-                
-                message_content += f"\\nAvailable Commands:\\n"
-                for cmd in request.game_state.api:
-                    message_content += f"- {cmd}\\n"
-                
-                message_content += f"\\nUser Request: {prompt}\\n\\nGenerate movement commands to fulfill the user request. Return only the commands separated by newlines, without any markdown formatting or explanations."
+Generate movement commands to fulfill the user request. Return only the commands separated by newlines, without any markdown formatting or explanations."""
                 
                 script_llm_request = LLMRequest(
                     messages=[LLMMessage(role="user", content=message_content)],
@@ -197,11 +151,9 @@ Map Encoding:
                     provider="gemini-text"
                 )
                 
-                # 스크립트 생성
                 script_response = await llm_service.generate_text(script_llm_request)
                 script_process_time = time.time() - script_start_time
                 
-                # GamePlan 생성
                 game_plan = GamePlan(
                     prompt=prompt,
                     script=script_response.response,
@@ -215,7 +167,7 @@ Map Encoding:
             return EpisodeGenerateScriptsResponse(
                 game_plans=game_plans,
                 total_generation_time=total_generation_time,
-                game_context=prompt_response.game_context
+                game_context="Generated from provided prompts"
             )
             
         except Exception as e:
