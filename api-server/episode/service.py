@@ -7,6 +7,7 @@ from common.schemas.game_request import GameRequest, GameState, MapData
 from common.schemas.game_response import GameResponse
 import time
 import httpx
+import logging
 from typing import List, Optional, Union
 
 class EpisodeService:
@@ -64,7 +65,7 @@ class EpisodeService:
             game_state = await self._get_game_state()
             episodes = []
             
-            for prompt in request.prompts:
+            for i, prompt in enumerate(request.prompts, 1):
                 script_start_time = time.time()
                 
                 # GameRequest 생성
@@ -77,6 +78,12 @@ class EpisodeService:
                 # LLM Controller 호출
                 response = await self._call_llm_game_script(game_request)
                 script_process_time = time.time() - script_start_time
+                
+                # 생성된 스크립트 로그 출력
+                print(f"[Episode {i}/{len(request.prompts)}] Generated script for prompt: '{prompt}'")
+                print(f"Generated script: {response.script}")
+                print(f"Script generation time: {script_process_time:.2f}s")
+                print("=" * 50)
                 
                 # 8001 포트로 스크립트 실행 요청
                 last_position = await self._execute_script(response.script)
