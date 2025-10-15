@@ -26,8 +26,6 @@ class Episode(EpisodeBase):
 
 class EpisodeGenerateResponse(BaseModel):
     generated_prompts: List[str]
-    game_context: str
-    generation_time: float
 
 class GamePlan(BaseModel):
     prompt: str

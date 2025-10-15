@@ -22,4 +22,5 @@ Map Legend:
 Generate natural language commands that a player might use to navigate this game."""
 
 # 테스트 서버 설정
-TEST_SERVER_URL = "http://localhost:8001"
+import os
+TEST_SERVER_URL = "http://test-server:42401" if os.getenv("DOCKER_ENV") else "http://localhost:8001"

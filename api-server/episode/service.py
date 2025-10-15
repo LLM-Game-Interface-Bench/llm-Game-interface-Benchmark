@@ -42,7 +42,6 @@ class EpisodeService:
                 game_data = response.json()
             
             game_state = game_data["game_state"]
-            game_context = self._create_game_context_from_data(game_state)
             
             # LLM에게 프롬프트 생성 요청
             llm_service = LLMService()
@@ -95,32 +94,13 @@ Move carefully forward"""
             generation_time = time.time() - start_time
             
             return EpisodeGenerateResponse(
-                generated_prompts=generated_prompts,
-                game_context=game_context,
-                generation_time=generation_time
+                generated_prompts=generated_prompts
             )
             
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"프롬프트 생성 실패: {str(e)}")
     
-    def _create_game_context_from_data(self, game_state: dict) -> str:
-        """게임 상태를 요약한 컨텍스트 생성"""
-        map_info = game_state['map']
-        
-        # 플레이어 위치 찾기
-        player_pos = None
-        for layer_idx, layer in enumerate(map_info['data']):
-            for row_idx, row in enumerate(layer):
-                for col_idx, cell in enumerate(row):
-                    if cell == map_info['encoding'].get("player", 1):
-                        player_pos = (layer_idx, row_idx, col_idx)
-                        break
-        
-        context = f"{map_info['width']}x{map_info['height']} map with {map_info['layers']} layers"
-        if player_pos:
-            context += f", player at layer {player_pos[0]} position ({player_pos[1]},{player_pos[2]})"
-        
-        return context
+
     
     def _parse_prompts(self, llm_response: str) -> list[str]:
         """LLM 응답에서 프롬프트 리스트 추출"""
