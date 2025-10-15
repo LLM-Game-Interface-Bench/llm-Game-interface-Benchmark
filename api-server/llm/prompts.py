@@ -86,19 +86,27 @@ The game state contains a map object with the following structure:
 
 #### COORDINATE SYSTEM
 ```
-data[layer][row][column] accesses the tile at (column, row) on specified layer
+data[layer][row][column] accesses the tile at position (column, row)
 
-  row↓
-   │  [0,0] [0,1] [0,2]
-   │  [1,0] [1,1] [1,2]
-   │  [2,0] [2,1] [2,2]
-   └──────────────────→ column
+    0   1   2   3   4  ← column index
+  ┌─────────────────────
+0 │ 0   2   2   2   0
+1 │ 2   0   0   0   2  
+2 │ 2   1   0   3   2  ← Player(1) at (1,2), Upstair(3) at (3,2)
+3 │ 2   0   0   3   2
+4 │ 0   2   2   2   0
+  ↓
+ row index
+
+Position format: (column, row)
+- Player at (1,2) means data[layer][2][1]
+- Goal at (3,1) means data[layer][1][3]
 
 Movement directions:
-- R (Right): column + 1
-- L (Left):  column - 1
-- U (Up):    row - 1  
-- D (Down):  row + 1
+- R (Right): column + 1 (move right in the grid)
+- L (Left):  column - 1 (move left in the grid)
+- U (Up):    row - 1 (move up in the grid)
+- D (Down):  row + 1 (move down in the grid)
 ```
 
 #### TILE ENCODING
@@ -166,13 +174,17 @@ Complete solution: "RRU"
     "data": [
       [
         [0, 2, 2, 2, 0],
+        [2, 0, 0, 0, 2],
         [2, 1, 0, 3, 2],
-        [2, 0, 0, 0, 2]
+        [2, 0, 0, 3, 2],
+        [0, 2, 2, 2, 0]
       ],
       [
         [0, 0, 0, 2, 0],
         [0, 0, 2, 5, 2],
-        [0, 0, 2, 4, 2]
+        [0, 0, 2, 4, 2],
+        [0, 0, 2, 4, 2],
+        [0, 0, 0, 2, 0]
       ]
     ]
   }
