@@ -109,13 +109,21 @@ Map Encoding:
         process_time = time.time() - start_time
 
         # 응답 처리 (게임 전용 로직 적용)
-        processed_script = llm_service._process_game_response(llm_response.response)
+        processed_response = llm_service._process_game_response(llm_response.response)
+        
+        # JSON에서 실제 script 필드만 추출
+        try:
+            import json
+            response_data = json.loads(processed_response)
+            final_script = response_data.get('script', processed_response)
+        except:
+            final_script = processed_response
 
         # 게임 응답 생성
         return GameResponse(
             process_llm_model=llm_response.model_id,
             process_time=process_time,
-            script=processed_script
+            script=final_script
         )
 
     except Exception as e:
