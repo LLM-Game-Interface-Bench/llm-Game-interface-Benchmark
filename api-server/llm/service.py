@@ -4,6 +4,10 @@ import json
 from typing import Dict, Any
 from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
+import urllib3
+
+# SSL 경고 비활성화
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 class LLMService:
@@ -71,6 +75,7 @@ class LLMService:
                 f"{self.base_url}/generate/text",
                 headers=self.headers,
                 json=request.model_dump(),
+                verify=False  # SSL 인증서 검증 비활성화
             )
             response.raise_for_status()
             return LLMResponse(**response.json())
@@ -111,14 +116,22 @@ class LLMService:
         LLM 응답을 처리하여 Unity 호환 형식으로 변환
         
         Args:
-            llm_response: LLM이 반환한 JSON 문자열
+            llm_response: LLM이 반환한 응답 문자열
             
         Returns:
             str: Unity용 JSON (script 필드 포함)
         """
         try:
-            # LLM 응답 파싱
-            response_data = json.loads(llm_response)
+            # JSON 코드 블록에서 실제 JSON 추출
+            if '```json' in llm_response:
+                start = llm_response.find('```json') + 7
+                end = llm_response.find('```', start)
+                json_str = llm_response[start:end].strip()
+            else:
+                json_str = llm_response
+            
+            # JSON 파싱
+            response_data = json.loads(json_str)
             
             # moves 필드가 있으면 script로 변환
             if 'moves' in response_data:
@@ -129,13 +142,13 @@ class LLMService:
                 unity_response = {
                     "plan": response_data.get('plan', ''),
                     "script": script,
-                    "moves": moves  # 원본도 포함 (디버깅용)
+                    "moves": moves
                 }
                 
                 return json.dumps(unity_response)
             
             # moves 필드가 없으면 원본 그대로
-            return llm_response
+            return json_str
             
         except (json.JSONDecodeError, KeyError) as e:
             # 파싱 실패 시 원본 반환

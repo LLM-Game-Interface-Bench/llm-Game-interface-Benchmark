@@ -108,11 +108,14 @@ Map Encoding:
         llm_response = await llm_service.generate_text(llm_request)
         process_time = time.time() - start_time
 
+        # 응답 처리 (게임 전용 로직 적용)
+        processed_script = llm_service._process_game_response(llm_response.response)
+
         # 게임 응답 생성
         return GameResponse(
             process_llm_model=llm_response.model_id,
             process_time=process_time,
-            script=llm_response.response
+            script=processed_script
         )
 
     except Exception as e:
