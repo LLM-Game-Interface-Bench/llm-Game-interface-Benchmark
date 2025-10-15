@@ -35,39 +35,39 @@ class LLMService:
             LLMService._api_info = get_game_api_info()
             LLMService._state_info = get_game_state_info()
 
-    async def game_chat(self, message: str, game_state: dict = None) -> LLMResponse:
-
-        # 캐시된 프롬프트 사용
-        full_system_prompt = f"{self._system_prompt}\n\n{self._api_info}\n\n{self._state_info}"
-
-        # 사용자 메시지에 게임 상태 포함
-        user_message = message
-        if game_state:
-            user_message = f"현재 게임 상태: {game_state}\n\n명령: {message}"
-
-        # LLM 요청 생성
-        llm_request = LLMRequest(
-            messages=[
-                LLMMessage(role="system", content=full_system_prompt),
-                LLMMessage(role="user", content=user_message),
-            ],
-            model_id="gemini-2.0-flash-lite",
-            provider="gemini-text",
-        )
-
-        # LLM 응답 받기
-        llm_response = await self.generate_text(llm_request)
-        
-        # 응답 처리 (U,D,R,L → Lua 변환)
-        processed_response = self._process_game_response(llm_response.response)
-        
-        # 처리된 응답으로 새 LLMResponse 생성
-        return LLMResponse(
-            response=processed_response,
-            model_id=llm_response.model_id,
-            provider=llm_response.provider,
-            usageMetadata=llm_response.usageMetadata
-        )
+    # async def game_chat(self, message: str, game_state: dict = None) -> LLMResponse:
+    #
+    #     # 캐시된 프롬프트 사용
+    #     full_system_prompt = f"{self._system_prompt}\n\n{self._api_info}\n\n{self._state_info}"
+    #
+    #     # 사용자 메시지에 게임 상태 포함
+    #     user_message = message
+    #     if game_state:
+    #         user_message = f"현재 게임 상태: {game_state}\n\n명령: {message}"
+    #
+    #     # LLM 요청 생성
+    #     llm_request = LLMRequest(
+    #         messages=[
+    #             LLMMessage(role="system", content=full_system_prompt),
+    #             LLMMessage(role="user", content=user_message),
+    #         ],
+    #         model_id="gemini-2.0-flash-lite",
+    #         provider="gemini-text",
+    #     )
+    #
+    #     # LLM 응답 받기
+    #     llm_response = await self.generate_text(llm_request)
+    #
+    #     # 응답 처리 (U,D,R,L → Lua 변환)
+    #     processed_response = self._process_game_response(llm_response.response)
+    #
+    #     # 처리된 응답으로 새 LLMResponse 생성
+    #     return LLMResponse(
+    #         response=processed_response,
+    #         model_id=llm_response.model_id,
+    #         provider=llm_response.provider,
+    #         usageMetadata=llm_response.usageMetadata
+    #     )
 
     async def generate_text(self, request: LLMRequest) -> LLMResponse:
         try:

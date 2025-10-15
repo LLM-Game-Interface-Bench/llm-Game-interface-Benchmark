@@ -23,4 +23,16 @@ Generate natural language commands that a player might use to navigate this game
 
 # 테스트 서버 설정
 import os
-TEST_SERVER_URL = "http://test-server:42401" if os.getenv("DOCKER_ENV") else "http://localhost:8001"
+
+# Docker 환경 감지
+if os.getenv("DOCKER_ENV"):
+    TEST_SERVER_URL = "http://test-server:42401"
+else:
+    TEST_SERVER_URL = "http://localhost:8001"
+
+# 대체 URL 목록 (fallback)
+TEST_SERVER_URLS = [
+    TEST_SERVER_URL,
+    "http://localhost:8001",
+    "http://127.0.0.1:8001"
+]
