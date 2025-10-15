@@ -6,3 +6,4 @@ FROM postgres:13-alpine
 # /docker-entrypoint-initdb.d/ 디렉터리에 복사된 스크립트(.sh, .sql)는
 # 컨테이너가 처음 실행될 때 자동으로 실행됩니다.
 COPY ./init-db.sh /docker-entrypoint-initdb.d/
+RUN chmod +x /docker-entrypoint-initdb.d/init-db.sh
