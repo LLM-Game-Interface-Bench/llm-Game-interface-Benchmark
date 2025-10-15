@@ -7,7 +7,7 @@ from common.schemas.game_request import GameRequest, GameState, MapData
 from common.schemas.game_response import GameResponse
 import time
 import httpx
-from typing import List
+from typing import List, Optional, Union
 
 class EpisodeService:
     def __init__(self, db: Session):
@@ -58,13 +58,11 @@ class EpisodeService:
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"프롬프트 생성 실패: {str(e)}")
 
-    async def generate_scripts_from_prompts(self, request: EpisodeGenerateScriptsRequest) -> EpisodeGenerateScriptsResponse:
-        """각 프롬프트에 대해 LLM Controller의 /game-script 호출"""
-        start_time = time.time()
-        
+    async def generate_scripts_from_prompts(self, request: EpisodeGenerateScriptsRequest) -> List[Union[Episode, None]]:
+        """각 프롬프트에 대해 스크립트 생성 후 8001 포트로 실행하여 Episode 생성"""
         try:
             game_state = await self._get_game_state()
-            game_plans = []
+            episodes = []
             
             for prompt in request.prompts:
                 script_start_time = time.time()
@@ -78,27 +76,33 @@ class EpisodeService:
                 
                 # LLM Controller 호출
                 response = await self._call_llm_game_script(game_request)
-                
                 script_process_time = time.time() - script_start_time
                 
-                game_plan = GamePlan(
-                    prompt=prompt,
-                    script=response.script,
-                    process_time=script_process_time,
-                    process_model_id=response.process_llm_model
-                )
-                game_plans.append(game_plan)
+                # 8001 포트로 스크립트 실행 요청
+                last_position = await self._execute_script(response.script)
+                
+                if last_position is not None:
+                    # Episode 생성
+                    episode = Episode(
+                        user_prompt=prompt,
+                        plan="",  # 미구현
+                        token=0,  # 미구현
+                        generation_time=script_process_time,
+                        model=request.target_llm_model,
+                        game_state=game_state.model_dump(),
+                        scripts=response.script,
+                        last_position=last_position,
+                        shortest_path=0,  # 미구현
+                        score=0  # 미구현
+                    )
+                    episodes.append(episode)
+                else:
+                    episodes.append(None)
             
-            total_generation_time = time.time() - start_time
-            
-            return EpisodeGenerateScriptsResponse(
-                game_plans=game_plans,
-                total_generation_time=total_generation_time,
-                game_context="Generated using LLM game-script endpoint"
-            )
+            return episodes
             
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"스크립트 생성 실패: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Episode 생성 실패: {str(e)}")
 
     async def _get_game_state(self) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
@@ -130,6 +134,34 @@ class EpisodeService:
             )
             response.raise_for_status()
             return GameResponse(**response.json())
+
+    async def _execute_script(self, script: str) -> Optional[dict]:
+        """스크립트를 8001 포트로 전송하여 실행 결과 받기"""
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                for url in TEST_SERVER_URLS:
+                    try:
+                        response = await client.post(
+                            f"{url}/simulate",
+                            json={"script": script},
+                            headers={"Content-Type": "application/json"}
+                        )
+                        response.raise_for_status()
+                        result = response.json()
+                        
+                        # {"x": int, "y": int} 형태 검증
+                        if isinstance(result, dict) and "x" in result and "y" in result:
+                            return result
+                        else:
+                            return None
+                            
+                    except Exception:
+                        continue
+                        
+                return None  # 모든 URL 시도 실패
+                
+        except Exception:
+            return None
 
     def _parse_prompts_from_script(self, script: str) -> List[str]:
         """스크립트에서 프롬프트 리스트 추출 (간단한 파싱)"""
