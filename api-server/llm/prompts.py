@@ -10,8 +10,8 @@ Generate movement sequences using simple directional commands to accomplish user
 ## MOVEMENT COMMANDS
 - R: Move right (+x)
 - L: Move left (-x)
-- U: Move up (+y)
-- D: Move down (-y)
+- U: Move up (-y)
+- D: Move down (+y)
 
 ## CRITICAL OUTPUT FORMAT RULES
 Your response must be EXACTLY a raw JSON object with two fields:
@@ -61,8 +61,8 @@ def get_game_api_info():
 |---------|--------|
 | R | Move player one tile to the right (+x) |
 | L | Move player one tile to the left (-x)  |
-| U | Move player one tile upward (+y)       |
-| D | Move player one tile downward (-y)     |
+| U | Move player one tile upward (-y)       |
+| D | Move player one tile downward (+y)     |
 
 ### MOVEMENT RULES
 - Each character represents one tile movement
