@@ -85,10 +85,10 @@ Map Encoding:
             for row in layer:
                 message_content += f"{row}\n"
 
-        # 사용 가능한 명령어 추가
-        message_content += (
-            f"\nAvailable Commands: {', '.join(request.game_state.api)}\n"
-        )
+        # # 사용 가능한 명령어 추가
+        # message_content += (
+        #     f"\nAvailable Commands: {', '.join(request.game_state.api)}\n"
+        # )
 
         # 사용자 요청 추가
         message_content += f"\n## USER REQUEST\n{request.user_prompt}"
@@ -139,4 +139,5 @@ Map Encoding:
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
         )
     except Exception as e:
+        print(str(e))
         raise HTTPException(status_code=500, detail=str(e))

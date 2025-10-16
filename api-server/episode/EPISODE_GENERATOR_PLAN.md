@@ -94,8 +94,40 @@ episode/
 - LLM 응답 시간 측정
 - 게임 상태 요약으로 토큰 수 최적화
 
+## 구현 완료 사항
+
+### 1. 프롬프트 생성 API
+**엔드포인트**: `POST /episodes/generate`
+- 게임 상태 기반 프롬프트 10개 생성
+- 응답: `EpisodeGenerateResponse`
+
+### 2. 스크립트 생성 API (신규 추가)
+**엔드포인트**: `POST /episodes/generate-scripts`
+- 프롬프트 10개 생성 → 각각 게임 스크립트 생성
+- 응답: `EpisodeGenerateScriptsResponse`
+
+```json
+{
+  "game_plans": [
+    {
+      "prompt": "Move to the goal",
+      "script": "generated lua script...",
+      "process_time": 1.23,
+      "model_id": "gemini-2.0-flash-lite"
+    }
+  ],
+  "total_generation_time": 15.67,
+  "game_context": "5x5 map with player at (2,1)"
+}
+```
+
+### 3. 구현된 파일들
+- `episode/schema.py`: `GamePlan`, `EpisodeGenerateScriptsResponse` 추가
+- `episode/service.py`: `generate_scripts_from_prompts()` 메서드 추가
+- `episode/controller.py`: `/generate-scripts` 엔드포인트 추가
+
 ## 향후 확장 계획
 1. 생성된 프롬프트를 실제 Episode DB에 저장
-2. 프롬프트별 스크립트 생성 및 저장
-3. RAG 시스템과 연동
-4. 프롬프트 품질 평가 및 필터링
+2. RAG 시스템과 연동
+3. 프롬프트 품질 평가 및 필터링
+4. 배치 처리 최적화
