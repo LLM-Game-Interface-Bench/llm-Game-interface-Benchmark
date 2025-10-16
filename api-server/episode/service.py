@@ -63,8 +63,9 @@ class EpisodeService:
         """각 프롬프트에 대해 스크립트 생성 후 8001 포트로 실행하여 Episode 생성"""
         try:
             game_state = await self._get_game_state()
-            episodes = []
             
+            # 1단계: 모든 프롬프트에 대해 스크립트 생성
+            script_responses = []
             for i, prompt in enumerate(request.prompts, 1):
                 script_start_time = time.time()
                 
@@ -80,31 +81,50 @@ class EpisodeService:
                 script_process_time = time.time() - script_start_time
                 
                 # 생성된 스크립트 로그 출력
-                print(f"[Episode {i}/{len(request.prompts)}] Generated script for prompt: '{prompt}'")
+                print(f"[Script Generation {i}/{len(request.prompts)}] Generated script for prompt: '{prompt}'")
                 print(f"Generated script: {response.script}")
                 print(f"Script generation time: {script_process_time:.2f}s")
                 print("=" * 50)
                 
+                # 스크립트 정보 저장
+                script_responses.append({
+                    'prompt': prompt,
+                    'script': response.script,
+                    'generation_time': script_process_time
+                })
+            
+            # 2단계: 생성된 스크립트들을 각각 실행하여 Episode 생성
+            episodes = []
+            for i, script_info in enumerate(script_responses, 1):
+                print(f"[Script Execution {i}/{len(script_responses)}] Executing script for prompt: '{script_info['prompt']}'")
+                
                 # 8001 포트로 스크립트 실행 요청
-                last_position = await self._execute_script(response.script)
+                last_position = await self._execute_script(script_info['script'])
                 
                 if last_position is not None:
-                    # Episode 생성
+                    # Episode 생성 및 데이터베이스 저장
                     episode = Episode(
-                        user_prompt=prompt,
+                        user_prompt=script_info['prompt'],
                         plan="",  # 미구현
                         token=0,  # 미구현
-                        generation_time=script_process_time,
+                        generation_time=script_info['generation_time'],
                         model=request.target_llm_model,
                         game_state=game_state.model_dump(),
-                        scripts=response.script,
+                        scripts=script_info['script'],
                         last_position=last_position,
                         shortest_path=0,  # 미구현
                         score=0  # 미구현
                     )
+                    self.db.add(episode)
+                    self.db.commit()
+                    self.db.refresh(episode)
                     episodes.append(episode)
+                    print(f"Episode created successfully with last_position: {last_position}")
                 else:
                     episodes.append(None)
+                    print("Episode creation failed - script execution returned None")
+                
+                print("-" * 30)
             
             return episodes
             

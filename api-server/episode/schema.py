@@ -21,8 +21,6 @@ class Episode(EpisodeBase):
     model_config = {"from_attributes": True}
     
     id: int
-    created_at: datetime
-    updated_at: datetime
 
 class EpisodeGenerateResponse(BaseModel):
     generated_prompts: List[str]
