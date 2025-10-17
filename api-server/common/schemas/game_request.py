@@ -38,3 +38,4 @@ class GameRequest(BaseModel):
     user_prompt: str
     game_state: GameState
     target_llm_model: Optional[str] = None
+    target_llm_provider: Optional[str] = None
