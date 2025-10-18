@@ -37,6 +37,7 @@ class EpisodeGenerateRequest(BaseModel):
 
 class EpisodeGenerateScriptsRequest(BaseModel):
     prompts: List[str]
+    target_llm_provider: Optional[str] = None
     target_llm_model: Optional[str] = None
 
 class EpisodeGenerateScriptsResponse(BaseModel):

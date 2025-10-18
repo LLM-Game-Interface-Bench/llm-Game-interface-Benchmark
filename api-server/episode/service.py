@@ -73,6 +73,7 @@ class EpisodeService:
                 game_request = GameRequest(
                     user_prompt=prompt,
                     game_state=game_state,
+                    target_llm_provider = request.target_llm_provider,
                     target_llm_model=request.target_llm_model
                 )
                 
@@ -90,6 +91,8 @@ class EpisodeService:
                 script_responses.append({
                     'prompt': prompt,
                     'script': response.script,
+                    'plan': response.plan,
+                    'token': response.totalTokenCount,
                     'generation_time': script_process_time
                 })
             
@@ -105,8 +108,8 @@ class EpisodeService:
                     # Episode 생성 및 데이터베이스 저장
                     episode = Episode(
                         user_prompt=script_info['prompt'],
-                        plan="",  # 미구현
-                        token=0,  # 미구현
+                        plan=script_info['plan'],
+                        token=script_info['token'],
                         generation_time=script_info['generation_time'],
                         model=request.target_llm_model,
                         game_state=game_state.model_dump(),
