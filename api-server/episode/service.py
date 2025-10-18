@@ -62,36 +62,53 @@ class EpisodeService:
     async def generate_scripts_from_prompts(self, request: EpisodeGenerateScriptsRequest) -> List[Union[Episode, None]]:
         """각 프롬프트에 대해 스크립트 생성 후 8001 포트로 실행하여 Episode 생성"""
         try:
+            print(f"[DEBUG] Starting script generation with model: {request.target_llm_model}")
             game_state = await self._get_game_state()
             
             # 1단계: 모든 프롬프트에 대해 스크립트 생성
             script_responses = []
             for i, prompt in enumerate(request.prompts, 1):
-                script_start_time = time.time()
-                
-                # GameRequest 생성
-                game_request = GameRequest(
-                    user_prompt=prompt,
-                    game_state=game_state,
-                    target_llm_model=request.target_llm_model
-                )
-                
-                # LLM Controller 호출
-                response = await self._call_llm_game_script(game_request)
-                script_process_time = time.time() - script_start_time
-                
-                # 생성된 스크립트 로그 출력
-                print(f"[Script Generation {i}/{len(request.prompts)}] Generated script for prompt: '{prompt}'")
-                print(f"Generated script: {response.script}")
-                print(f"Script generation time: {script_process_time:.2f}s")
-                print("=" * 50)
-                
-                # 스크립트 정보 저장
-                script_responses.append({
-                    'prompt': prompt,
-                    'script': response.script,
-                    'generation_time': script_process_time
-                })
+                try:
+                    print(f"[DEBUG] Processing prompt {i}/{len(request.prompts)}: '{prompt}'")
+                    script_start_time = time.time()
+                    
+                    # GameRequest 생성
+                    game_request = GameRequest(
+                        user_prompt=prompt,
+                        game_state=game_state,
+                        target_llm_provider = request.target_llm_provider,
+                        target_llm_model=request.target_llm_model
+                    )
+                    
+                    # LLM Controller 호출
+                    response = await self._call_llm_game_script(game_request)
+                    script_process_time = time.time() - script_start_time
+                    
+                    # 생성된 스크립트 로그 출력
+                    print(f"[Script Generation {i}/{len(request.prompts)}] Generated script for prompt: '{prompt}'")
+                    print(f"Generated script: {response.script}")
+                    print(f"Script generation time: {script_process_time:.2f}s")
+                    print("=" * 50)
+                    
+                    # 스크립트 정보 저장
+                    script_responses.append({
+                        'prompt': prompt,
+                        'script': response.script,
+                        'plan': response.plan,
+                        'token': response.totalTokenCount,
+                        'generation_time': script_process_time
+                    })
+                    
+                except Exception as script_error:
+                    print(f"[ERROR] Script generation failed for prompt {i}: '{prompt}'")
+                    print(f"[ERROR] Model: {request.target_llm_model}")
+                    print(f"[ERROR] Error type: {type(script_error).__name__}")
+                    print(f"[ERROR] Error message: {str(script_error)}")
+                    print(f"[ERROR] Full traceback:")
+                    import traceback
+                    traceback.print_exc()
+                    print("=" * 50)
+                    raise script_error  # 재발생시켜 상위에서 처리
             
             # 2단계: 생성된 스크립트들을 각각 실행하여 Episode 생성
             episodes = []
@@ -105,8 +122,8 @@ class EpisodeService:
                     # Episode 생성 및 데이터베이스 저장
                     episode = Episode(
                         user_prompt=script_info['prompt'],
-                        plan="",  # 미구현
-                        token=0,  # 미구현
+                        plan=script_info['plan'],
+                        token=script_info['token'],
                         generation_time=script_info['generation_time'],
                         model=request.target_llm_model,
                         game_state=game_state.model_dump(),
@@ -129,7 +146,14 @@ class EpisodeService:
             return episodes
             
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Episode 생성 실패: {str(e)}")
+            print(f"[CRITICAL ERROR] Episode generation completely failed")
+            print(f"[CRITICAL ERROR] Model: {request.target_llm_model}")
+            print(f"[CRITICAL ERROR] Error type: {type(e).__name__}")
+            print(f"[CRITICAL ERROR] Error message: {str(e)}")
+            print(f"[CRITICAL ERROR] Full traceback:")
+            import traceback
+            traceback.print_exc()
+            raise HTTPException(status_code=500, detail=f"Episode 생성 실패 (Model: {request.target_llm_model}): {str(e)}")
 
     async def _get_game_state(self) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
@@ -153,14 +177,37 @@ class EpisodeService:
 
     async def _call_llm_game_script(self, game_request: GameRequest) -> GameResponse:
         """LLM Controller의 /game-script 엔드포인트 호출"""
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                "http://localhost:8000/llm/game-script",  # 내부 호출
-                json=game_request.model_dump(),
-                headers={"Content-Type": "application/json"}
-            )
-            response.raise_for_status()
-            return GameResponse(**response.json())
+        try:
+            print(f"[DEBUG] Calling LLM with model: {game_request.target_llm_model}")
+            # 타임 아웃을 100초로 늘림
+            async with httpx.AsyncClient(timeout=100.0) as client:
+                response = await client.post(
+                    "http://localhost:8000/llm/game-script",  # 내부 호출
+                    json=game_request.model_dump(),
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                print(f"[DEBUG] LLM API response status: {response.status_code}")
+                
+                if response.status_code != 200:
+                    print(f"[ERROR] LLM API returned non-200 status: {response.status_code}")
+                    print(f"[ERROR] Response text: {response.text}")
+                
+                response.raise_for_status()
+                response_data = response.json()
+                print(f"[DEBUG] LLM API response received successfully")
+                return GameResponse(**response_data)
+                
+        except httpx.TimeoutException as e:
+            print(f"[ERROR] LLM API timeout for model {game_request.target_llm_model}: {str(e)}")
+            raise Exception(f"LLM API 타임아웃 (Model: {game_request.target_llm_model})")
+        except httpx.HTTPStatusError as e:
+            print(f"[ERROR] LLM API HTTP error for model {game_request.target_llm_model}: {e.response.status_code}")
+            print(f"[ERROR] Response content: {e.response.text}")
+            raise Exception(f"LLM API HTTP 오류 (Model: {game_request.target_llm_model}, Status: {e.response.status_code})")
+        except Exception as e:
+            print(f"[ERROR] Unexpected error calling LLM API for model {game_request.target_llm_model}: {str(e)}")
+            raise Exception(f"LLM API 호출 실패 (Model: {game_request.target_llm_model}): {str(e)}")
 
     async def _execute_script(self, script: str) -> Optional[dict]:
         """스크립트를 8001 포트로 전송하여 실행 결과 받기"""

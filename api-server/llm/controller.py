@@ -98,7 +98,7 @@ Map Encoding:
         llm_request = LLMRequest(
             messages=[LLMMessage(role="user", content=message_content)],
             model_id=request.target_llm_model or "gemini-2.0-flash-lite",
-            provider="gemini-text",
+            provider=request.target_llm_provider or"gemini-text",
         )
 
         # LLM 호출 전 요청 데이터 로깅
@@ -126,14 +126,17 @@ Map Encoding:
             
             response_data = json.loads(response_text)
             final_script = response_data.get("moves", llm_response.response)
+            final_plan = response_data.get("plan", llm_response.response)
         except:
             final_script = llm_response.response
+            final_plan = ""
 
         # 게임 응답 생성
         return GameResponse(
             process_llm_model=llm_response.model_id,
             process_time=process_time,
             script=final_script,
+            plan = final_plan,
             promptTokenCount=llm_response.usageMetadata.promptTokenCount,
             candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
