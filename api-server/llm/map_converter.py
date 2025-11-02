@@ -89,20 +89,7 @@ Available Commands: {', '.join(game_state.api)}
 
 
 def format_map_for_llm(game_state: GameState, include_ascii: bool = True) -> str:
-    """LLM용 맵 정보 포맷팅 (숫자 + ASCII 하이브리드)"""
     result = []
-
-    # 기본 맵 정보
-    result.append(f"## CURRENT GAME STATE")
-    result.append(f"Map Size: {game_state.map.width}x{game_state.map.height}")
-    result.append(f"Layers: {game_state.map.layers}")
-    result.append("")
-
-    # 인코딩 정보
-    result.append("## TILE ENCODING")
-    for name, value in game_state.map.encoding.items():
-        result.append(f"- {name}: {value}")
-    result.append("")
 
     if include_ascii:
         # ASCII 맵 추가
@@ -110,12 +97,5 @@ def format_map_for_llm(game_state: GameState, include_ascii: bool = True) -> str
         result.append(ascii_map)
         result.append("")
 
-    # 숫자 맵 (기존 방식)
-    result.append("## NUMERIC MAP DATA")
-    for layer_idx, layer in enumerate(game_state.map.data):
-        result.append(f"Layer {layer_idx}:")
-        for row in layer:
-            result.append(str(row))
-        result.append("")
 
     return "\n".join(result)
