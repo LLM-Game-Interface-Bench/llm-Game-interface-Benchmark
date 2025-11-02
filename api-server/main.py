@@ -34,9 +34,9 @@ app.include_router(llm_router)
 
 #CORS middleware로 하여금 모든 preflight request(options 메소드)에 대해서
 #허용된 메소드에 대한 정보를 응답에 넣어서 브라우저로 전달하게 함
-@app.options("/{path:path}")
-async def options_handler():
-    return {}
+#@app.options("/{path:path}")
+#async def options_handler():
+#    return {}
 
 @app.get("/")
 def read_root():
