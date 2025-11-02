@@ -80,21 +80,21 @@ The game state contains a map object with the following structure:
 ### MAP OBJECT
 - "width": Number of columns in the map
 - "height": Number of rows in the map  
-- "layers": Number of map layers (usually 2 for multi-level games)
+- "layers": Number of map layers (usually 2 for multi-level games) *WE WONT USE THIS FOR NOW. ITS SINGLE LAYER
 - "encoding": Dictionary mapping tile names to numeric values
-- "data": 3D array [layer][row][column] containing numeric tile values
+- "data": new-line seperated character sequence containing tile values translated to ascii letter 
 
 #### COORDINATE SYSTEM
 ```
-data[layer][row][column] accesses the tile at position (column, row)
+data[layer][column][row] accesses the tile at position (column, row)
 
     0   1   2   3   4  ← column index
   ┌─────────────────────
-0 │ 0   2   2   2   0
-1 │ 2   0   0   0   2  
-2 │ 2   1   0   3   2  ← Player(1) at (1,2), Upstair(3) at (3,2)
-3 │ 2   0   0   3   2
-4 │ 0   2   2   2   0
+0 │ .   #   #   #   .
+1 │ #   .   .   .  #  
+2 │ #   P   .   .   #  ← Player(P) at (1,2), Goal(G) at (3,2)
+3 │ #   .   .   G   #
+4 │ .   #   #   #   .
   ↓
  row index
 
@@ -112,47 +112,9 @@ Movement directions:
 #### TILE ENCODING
 Tiles are represented by numeric values defined in the encoding dictionary:
 - 0: Empty space (passable)
-- 1: Player current position
-- 2: Wall (impassable obstacle)
-- 3: Upstair (layer transition up)
-- 4: Downstair (layer transition down)
-- 5: Goal (target destination)
-
-#### MULTI-LAYER MAPS
-- Layer 0: Ground level
-- Layer 1: Upper level
-- Player position (1) appears on current layer only
-- Goal (5) may be on any layer
-
-#### LAYER TRANSITION MECHANICS
-- Upstair (3): When player moves onto this tile, they automatically transition to the next layer up
-- Downstair (4): When player moves onto this tile, they automatically transition to the next layer down
-- Layer transitions happen AUTOMATICALLY when stepping on stair tiles
-- After transition, player appears at the same (row, column) position on the new layer
-- You can only move between adjacent layers (0↔1)
-
-#### PATHFINDING STRATEGY FOR MULTI-LAYER MAPS
-1. Identify current player position and layer
-2. Identify goal position and layer
-3. If goal is on different layer:
-   - Find path to appropriate stair tile on current layer
-   - Move to stair tile (automatic layer transition)
-   - Find path from stair position to goal on target layer
-4. If goal is on same layer: direct pathfinding
-
-### MULTI-LAYER PATHFINDING EXAMPLE
-Player at (1,2) on Layer 0, Goal at (3,1) on Layer 1:
-
-Step 1: Player needs to reach upstair at (3,2) on Layer 0
-- Current: (1,2) → Target: (3,2)
-- Path: R, R (move right twice)
-
-Step 2: Step on upstair - automatic transition to Layer 1
-- Player now at (3,2) on Layer 1
-
-Step 3: Move to goal at (3,1) on Layer 1
-- Current: (3,2) → Target: (3,1)
-- Path: U (move up once)
+- 1: Wall (impassable obstacle)
+- 2: Player current position
+- 3: Goal (target destination)
 
 Complete solution: "RRU"
 
@@ -162,29 +124,20 @@ Complete solution: "RRU"
   "map": {
     "width": 5,
     "height": 5,
-    "layers": 2,
+    "layers": 1,
     "encoding": {
       "empty": 0,
-      "player": 1,
-      "wall": 2,
-      "upstair": 3,
-      "downstair": 4,
-      "goal": 5
+      "player": 2,
+      "wall": 1,
+      "goal": 3
     },
     "data": [
       [
-        [0, 2, 2, 2, 0],
-        [2, 0, 0, 0, 2],
-        [2, 1, 0, 3, 2],
-        [2, 0, 0, 3, 2],
-        [0, 2, 2, 2, 0]
-      ],
-      [
-        [0, 0, 0, 2, 0],
-        [0, 0, 2, 5, 2],
-        [0, 0, 2, 4, 2],
-        [0, 0, 2, 4, 2],
-        [0, 0, 0, 2, 0]
+        .###.
+        #...#
+        #P..#
+        #..G#
+        .###.
       ]
     ]
   }
