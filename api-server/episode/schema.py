@@ -11,8 +11,11 @@ class EpisodeBase(BaseModel):
     game_state: Dict[str, Any]
     scripts: str
     last_position: Optional[Dict[str, int]] = None
-    shortest_path: Optional[int] = None
-    score: Optional[int] = None
+    success: Optional[float] = None
+    distance_score: Optional[float] = None
+    token_score: Optional[float] = None
+    time_score: Optional[float] = None
+    score: Optional[float]=None
 
 class EpisodeCreate(EpisodeBase):
     pass
@@ -37,6 +40,7 @@ class EpisodeGenerateRequest(BaseModel):
 
 class EpisodeGenerateScriptsRequest(BaseModel):
     prompts: List[str]
+    target_llm_provider: Optional[str] = None
     target_llm_model: Optional[str] = None
 
 class EpisodeGenerateScriptsResponse(BaseModel):
