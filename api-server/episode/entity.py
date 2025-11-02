@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Float, DateTime, JSON
+from sqlalchemy import Column, String, Integer, Float, DateTime, JSON, Boolean
 from common.base_entity import BaseEntity
 
 class Episode(BaseEntity):
@@ -11,6 +11,9 @@ class Episode(BaseEntity):
     model = Column(String)
     game_state = Column(JSON)
     scripts = Column(String)
-    last_position = Column(JSON)  # {"x": int, "y": int} 형태로 저장
-    shortest_path = Column(Integer)
-    score = Column(Integer)
+    last_position = Column(JSON)  # {"x"= int, "y"= int} 형태로 저장
+    success= Column(Float)
+    distance_score= Column(Float)
+    token_score= Column(Float)
+    time_score= Column(Float)
+    score= Column(Float)
