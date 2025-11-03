@@ -42,6 +42,7 @@ class EpisodeGenerateScriptsRequest(BaseModel):
     prompts: List[str]
     target_llm_provider: Optional[str] = None
     target_llm_model: Optional[str] = None
+    map_index: int
 
 class EpisodeGenerateScriptsResponse(BaseModel):
     game_plans: List[GamePlan]
