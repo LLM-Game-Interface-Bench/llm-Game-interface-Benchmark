@@ -4,10 +4,8 @@ services:
     ports:
       - "80:80"
     depends_on:
-      api-server:
-        condition: service_healthy
-      test-server:
-        condition: service_healthy
+      - api-server
+      - test-server
 
   api-server:
     build: ./api-server
@@ -23,11 +21,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   test-server:
     build: ./test-server
@@ -37,11 +30,6 @@ services:
       - ./test-server:/app
     environment:
       - DOCKER_ENV=true
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   db:
     build: ./postgres-server
