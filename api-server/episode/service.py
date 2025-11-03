@@ -118,6 +118,8 @@ class EpisodeService:
                 # 8001 포트로 스크립트 실행 요청
                 last_position = await self._execute_script(script_info['script'])
                 
+                scores_data = self.calculate_scores(script_info, last_position)
+                
                 if last_position is not None:
                     # Episode 생성 및 데이터베이스 저장
                     episode = Episode(
@@ -129,12 +131,15 @@ class EpisodeService:
                         game_state=game_state.model_dump(),
                         scripts=script_info['script'],
                         last_position=last_position,
-                        shortest_path=0,  # 미구현
-                        score=0  # 미구현
+                        success=scores_data['success'],
+                        distance_score=scores_data['distance_score'],
+                        token_score=scores_data['token_score'],
+                        time_score=scores_data['time_score'],
+                        score=scores_data['score']
                     )
-                    self.db.add(episode)
-                    self.db.commit()
-                    self.db.refresh(episode)
+                    #self.db.add(episode)
+                    #self.db.commit()
+                    #self.db.refresh(episode)
                     episodes.append(episode)
                     print(f"Episode created successfully with last_position: {last_position}")
                 else:
@@ -143,6 +148,8 @@ class EpisodeService:
                 
                 print("-" * 30)
             
+            # Generate CSV file after completion
+            self.export_episodes_to_csv(episodes, request.target_llm_model)
             return episodes
             
         except Exception as e:
@@ -154,6 +161,7 @@ class EpisodeService:
             import traceback
             traceback.print_exc()
             raise HTTPException(status_code=500, detail=f"Episode 생성 실패 (Model: {request.target_llm_model}): {str(e)}")
+            
 
     async def _get_game_state(self) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
@@ -247,3 +255,96 @@ class EpisodeService:
         
         # 최대 10개까지만
         return lines[:10] if lines else ["Move to the goal"]
+    
+    def calculate_scores(self, script_info:dict,last_position:dict)->List[dict]:
+        """Calculate comprehensive score for episode"""
+        
+        goal_pos = {'x':15,'y':34}
+        init_pos={'x':15,'y':5}
+
+        goal_score = 1.0 if goal_pos==last_position else 0.0
+        
+        # Distance improvement score
+        
+        initial_distance = ((goal_pos['x'] - init_pos['x'])**2 + (goal_pos['y'] - init_pos['y'])**2)**0.5
+        final_distance = ((goal_pos['x'] - last_position['x'])**2 + (goal_pos['y'] - last_position['y'])**2)**0.5
+
+        distance_score = max(0, (initial_distance - final_distance) / initial_distance)
+
+        # Token efficiency score (lower token usage = higher score)
+        token_efficiency = max(0, 1.0 - (script_info['token']/ 10000))
+        
+        # Time efficiency score
+        time_efficiency = max(0, 1.0 - (script_info['generation_time'] / 30))
+        
+        # Weighted final score
+        final_score = (
+            goal_score * 0.4 +
+            distance_score * 0.25 +
+            token_efficiency * 0.15 +
+            time_efficiency * 0.2
+        )
+        
+        scores={
+            'success':goal_score,
+            'distance_score':distance_score,
+            'token_score':token_efficiency,
+            'time_score':time_efficiency,
+            'score':final_score
+        }
+
+        return scores
+
+    def export_episodes_to_csv(self, episodes: List[Union[Episode, None]], model_name: str):
+        """Export episodes to CSV file"""
+        import csv
+        import os
+        from datetime import datetime
+        
+        # Filter out None episodes
+        valid_episodes = [ep for ep in episodes if ep is not None]
+        
+        if not valid_episodes:
+            print("No valid episodes to export")
+            return
+        
+        # Create filename with timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"episode_results_{model_name}_{timestamp}.csv"
+        filepath = os.path.join(os.path.dirname(__file__), filename)
+        
+        # CSV headers
+        headers = [
+            'id', 'user_prompt', 'plan','model', 'generation_time', 'token', 
+            'last_position', 'success','distance','token_score','time_score', 'score', 'scripts'
+        ]
+        
+        try:
+            with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
+                writer = csv.writer(csvfile)
+                writer.writerow(headers)
+                
+                for episode in valid_episodes:
+                    row = [
+                        episode.id,
+                        episode.user_prompt,
+                        episode.plan,
+                        episode.model,
+                        episode.generation_time,
+                        episode.token,
+                        str(episode.last_position),
+                        episode.success,
+                        episode.distance_score,
+                        episode.token_score,
+                        episode.time_score,
+                        episode.score,
+                        episode.scripts[:100] + '...' if len(episode.scripts) > 100 else episode.scripts
+                    ]
+                    writer.writerow(row)
+            
+            print(f"CSV file exported successfully: {filepath}")
+            print(f"Exported {len(valid_episodes)} episodes")
+            
+        except Exception as e:
+            print(f"Error exporting CSV: {str(e)}")
+

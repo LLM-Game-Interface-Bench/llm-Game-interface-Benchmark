@@ -12,11 +12,10 @@ class MapConverter:
     # 기본 심볼 매핑
     DEFAULT_SYMBOLS = {
         0: ".",  # empty
-        1: "P",  # player
-        2: "#",  # wall
-        3: "^",  # upstair
-        4: "v",  # downstair
-        5: "G",  # goal
+        1: "#",  # wall
+        2: "P",  # player
+        3: "G",  # goal
+        
     }
 
     @staticmethod
@@ -40,17 +39,13 @@ class MapConverter:
         # 인코딩에서 심볼 매핑 생성
         symbols = {}
         for name, value in map_data.encoding.items():
-            if name == "empty":
+            if name == "Empty":
                 symbols[value] = "."
-            elif name == "player":
+            elif name == "Player":
                 symbols[value] = "P"
-            elif name == "wall":
+            elif name == "Wall":
                 symbols[value] = "#"
-            elif name == "upstair":
-                symbols[value] = "^"
-            elif name == "downstair":
-                symbols[value] = "v"
-            elif name == "goal":
+            elif name == "Goal":
                 symbols[value] = "G"
             else:
                 symbols[value] = "?"
@@ -76,8 +71,6 @@ class MapConverter:
 . = Empty space (passable)
 P = Player position
 # = Wall (impassable)
-^ = Upstairs (go to upper layer)
-v = Downstairs (go to lower layer)
 G = Goal (target destination)
 
 ## MAP INFO
@@ -92,30 +85,10 @@ def format_map_for_llm(game_state: GameState, include_ascii: bool = True) -> str
     """LLM용 맵 정보 포맷팅 (숫자 + ASCII 하이브리드)"""
     result = []
 
-    # 기본 맵 정보
-    result.append(f"## CURRENT GAME STATE")
-    result.append(f"Map Size: {game_state.map.width}x{game_state.map.height}")
-    result.append(f"Layers: {game_state.map.layers}")
-    result.append("")
-
-    # 인코딩 정보
-    result.append("## TILE ENCODING")
-    for name, value in game_state.map.encoding.items():
-        result.append(f"- {name}: {value}")
-    result.append("")
-
     if include_ascii:
         # ASCII 맵 추가
         ascii_map = MapConverter.convert_game_state_to_ascii(game_state)
         result.append(ascii_map)
-        result.append("")
-
-    # 숫자 맵 (기존 방식)
-    result.append("## NUMERIC MAP DATA")
-    for layer_idx, layer in enumerate(game_state.map.data):
-        result.append(f"Layer {layer_idx}:")
-        for row in layer:
-            result.append(str(row))
         result.append("")
 
     return "\n".join(result)
