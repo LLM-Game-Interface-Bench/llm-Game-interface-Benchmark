@@ -137,9 +137,9 @@ class EpisodeService:
                         time_score=scores_data['time_score'],
                         score=scores_data['score']
                     )
-                    #self.db.add(episode)
-                    #self.db.commit()
-                    #self.db.refresh(episode)
+                    self.db.add(episode)
+                    self.db.commit()
+                    self.db.refresh(episode)
                     episodes.append(episode)
                     print(f"Episode created successfully with last_position: {last_position}")
                 else:
@@ -149,7 +149,7 @@ class EpisodeService:
                 print("-" * 30)
             
             # Generate CSV file after completion
-            self.export_episodes_to_csv(episodes, request.target_llm_model)
+            #self.export_episodes_to_csv(episodes, request.target_llm_model)
             return episodes
             
         except Exception as e:
@@ -273,7 +273,7 @@ class EpisodeService:
         # 최대 10개까지만
         return lines[:10] if lines else ["Move to the goal"]
     
-    def calculate_scores(self, script_info:dict,last_position:dict)->List[dict]:
+    def calculate_scores(self, script_info:dict,last_position:dict)->dict:
         """Calculate comprehensive score for episode"""
         
         goal_pos = {'x':15,'y':34}
