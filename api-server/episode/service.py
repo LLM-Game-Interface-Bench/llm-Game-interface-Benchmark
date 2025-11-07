@@ -63,7 +63,7 @@ class EpisodeService:
         """각 프롬프트에 대해 스크립트 생성 후 8001 포트로 실행하여 Episode 생성"""
         try:
             print(f"[DEBUG] Starting script generation with model: {request.target_llm_model}")
-            game_state = await self._get_game_state()
+            game_state = await self._get_game_state(request.map_index)
             
             # 1단계: 모든 프롬프트에 대해 스크립트 생성
             script_responses = []
@@ -116,7 +116,7 @@ class EpisodeService:
                 print(f"[Script Execution {i}/{len(script_responses)}] Executing script for prompt: '{script_info['prompt']}'")
                 
                 # 8001 포트로 스크립트 실행 요청
-                last_position = await self._execute_script(script_info['script'])
+                last_position = await self._execute_script(script_info['script'], request.map_index)
                 
                 scores_data = self.calculate_scores(script_info, last_position)
                 
@@ -135,11 +135,12 @@ class EpisodeService:
                         distance_score=scores_data['distance_score'],
                         token_score=scores_data['token_score'],
                         time_score=scores_data['time_score'],
-                        score=scores_data['score']
+                        score=scores_data['score'],
+                        map_index=request.map_index
                     )
-                    #self.db.add(episode)
-                    #self.db.commit()
-                    #self.db.refresh(episode)
+                    self.db.add(episode)
+                    self.db.commit()
+                    self.db.refresh(episode)
                     episodes.append(episode)
                     print(f"Episode created successfully with last_position: {last_position}")
                 else:
@@ -149,7 +150,7 @@ class EpisodeService:
                 print("-" * 30)
             
             # Generate CSV file after completion
-            self.export_episodes_to_csv(episodes, request.target_llm_model)
+            #self.export_episodes_to_csv(episodes, request.target_llm_model)
             return episodes
             
         except Exception as e:
@@ -163,17 +164,34 @@ class EpisodeService:
             raise HTTPException(status_code=500, detail=f"Episode 생성 실패 (Model: {request.target_llm_model}): {str(e)}")
             
 
-    async def _get_game_state(self) -> GameState:
+    async def _get_game_state(self, map_number) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
         game_data = None
         async with httpx.AsyncClient(timeout=10.0) as client:
             for url in TEST_SERVER_URLS:
                 try:
-                    response = await client.get(f"{url}/game-state")
+                    print(f"[DEBUG] Requesting game state from: {url}/game-state?map={map_number}")
+                    response = await client.get(f"{url}/game-state?map={map_number}")
                     response.raise_for_status()
-                    game_data = response.json()["game_state"]
+                    
+                    response_json = response.json()
+                    print(f"[DEBUG] Game state response: {response_json}")
+                    
+                    if response_json is None:
+                        print(f"[ERROR] Response JSON is None from {url}")
+                        continue
+                        
+                    if "game_state" not in response_json:
+                        print(f"[ERROR] 'game_state' key not found in response from {url}")
+                        print(f"[ERROR] Available keys: {list(response_json.keys()) if isinstance(response_json, dict) else 'Not a dict'}")
+                        continue
+                        
+                    game_data = response_json["game_state"]
+                    print(f"[DEBUG] Successfully got game_data from {url}")
                     break
-                except Exception:
+                    
+                except Exception as e:
+                    print(f"[ERROR] Failed to get game state from {url}: {str(e)}")
                     continue
             
             if not game_data:
@@ -217,7 +235,7 @@ class EpisodeService:
             print(f"[ERROR] Unexpected error calling LLM API for model {game_request.target_llm_model}: {str(e)}")
             raise Exception(f"LLM API 호출 실패 (Model: {game_request.target_llm_model}): {str(e)}")
 
-    async def _execute_script(self, script: str) -> Optional[dict]:
+    async def _execute_script(self, script: str, map_index: int) -> Optional[dict]:
         """스크립트를 8001 포트로 전송하여 실행 결과 받기"""
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
@@ -225,7 +243,7 @@ class EpisodeService:
                     try:
                         response = await client.post(
                             f"{url}/simulate",
-                            json={"script": script},
+                            json={"script": script, "map_index": map_index},
                             headers={"Content-Type": "application/json"}
                         )
                         response.raise_for_status()
@@ -256,7 +274,7 @@ class EpisodeService:
         # 최대 10개까지만
         return lines[:10] if lines else ["Move to the goal"]
     
-    def calculate_scores(self, script_info:dict,last_position:dict)->List[dict]:
+    def calculate_scores(self, script_info:dict,last_position:dict)->dict:
         """Calculate comprehensive score for episode"""
         
         goal_pos = {'x':15,'y':34}

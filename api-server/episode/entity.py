@@ -17,3 +17,4 @@ class Episode(BaseEntity):
     token_score= Column(Float)
     time_score= Column(Float)
     score= Column(Float)
+    map_index = Column(Integer)
