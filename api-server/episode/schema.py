@@ -15,7 +15,8 @@ class EpisodeBase(BaseModel):
     distance_score: Optional[float] = None
     token_score: Optional[float] = None
     time_score: Optional[float] = None
-    score: Optional[float]=None
+    score: Optional[float] = None
+    map_index: Optional[int] = None
 
 class EpisodeCreate(EpisodeBase):
     pass

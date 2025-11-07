@@ -135,7 +135,8 @@ class EpisodeService:
                         distance_score=scores_data['distance_score'],
                         token_score=scores_data['token_score'],
                         time_score=scores_data['time_score'],
-                        score=scores_data['score']
+                        score=scores_data['score'],
+                        map_index=request.map_index
                     )
                     self.db.add(episode)
                     self.db.commit()
