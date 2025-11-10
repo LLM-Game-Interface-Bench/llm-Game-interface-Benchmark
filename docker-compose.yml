@@ -3,6 +3,8 @@ services:
     build: ./nginx
     ports:
       - "80:80"
+    volumes:
+      - ./nginx/html:/usr/share/nginx/html
     depends_on:
       - api-server
       - test-server
