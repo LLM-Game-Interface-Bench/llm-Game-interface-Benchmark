@@ -3,7 +3,7 @@ import os
 import httpx
 import json
 from typing import Dict, Any
-from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest, PlanRequest, PlanResponse
+from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
 import urllib3
 from common.config import TEST_SERVER_URLS
@@ -176,6 +176,108 @@ Map Encoding:
         
         return PlanResponse(
             plan=final_plan,
+            process_llm_model=llm_response.model_id,
+            process_time=process_time,
+            promptTokenCount=llm_response.usageMetadata.promptTokenCount,
+            candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
+            totalTokenCount=llm_response.usageMetadata.totalTokenCount,
+        )
+    
+    async def validate_plan(self, plan_val_request: PlanValRequest) -> PlanValResponse:
+        """Plan 검증 API - PlanValRequest를 받아 GameRequest로 변환 후 계획 검증"""
+        import time
+        import json
+        from common.services.game_state_service import GameStateService
+        from common.schemas.game_request import GameRequest
+        
+        # 1. map_index를 사용하여 game_state 가져오기
+        game_state = await self._get_game_state(plan_val_request.map_index)
+        
+        # 2. PlanValRequest를 GameRequest로 변환
+        game_request = GameRequest(
+            user_prompt=f"Plan to validate: {plan_val_request.plan}",
+            game_state=game_state,
+            target_llm_model=plan_val_request.target_llm_model,
+            target_llm_provider=plan_val_request.target_llm_provider
+        )
+        
+        # 게임 요청 검증
+        GameStateService.validate_game_request(game_request)
+        
+        # 프롬프트 구성
+
+        # TODO : 계획 검토를 위한 프롬프트 작성 ( 이후 아래 주석도 해제 )
+
+        message_content = ("테스트용 프롬프트."
+                            + "아래 내용을 모두 무시하고 다음 형식을 반환할 것"
+                            + "\n\n"
+                            + "{"
+                            + "\n"
+                            + "  \"validation\": True,"
+                            + "\n"
+                            + "  \"alternative_plan\": string"
+                            + "\n"
+                            + "}"
+                            + "\n\n")
+
+        # message_content += get_game_api_info() + "\n\n"
+        # message_content += get_game_state_info() + "\n\n"
+        
+        # 게임 상태 정보 추가
+        message_content += f"""## CURRENT GAME STATE
+
+Map Information:
+- Width: {game_request.game_state.map.width}
+- Height: {game_request.game_state.map.height}
+- Layers: {game_request.game_state.map.layers}
+
+Map Encoding:
+"""
+        
+        for key, value in game_request.game_state.map.encoding.items():
+            message_content += f"- {key}: {value}\n"
+        
+        # 맵 데이터 추가
+        for layer_idx, layer in enumerate(game_request.game_state.map.data):
+            message_content += f"\nMap Data (Layer {layer_idx}):\n"
+            for row in layer:
+                message_content += f"{row}\n"
+        
+        # 검증할 계획 추가
+        message_content += f"\n## PLAN TO VALIDATE\n{plan_val_request.plan}"
+        
+        llm_request = LLMRequest(
+            messages=[LLMMessage(role="user", content=message_content)],
+            model_id=game_request.target_llm_model or "gemini-2.0-flash-lite",
+            provider=game_request.target_llm_provider or "gemini-text",
+        )
+        
+        start_time = time.time()
+        llm_response = await self.generate_text(llm_request)
+        process_time = time.time() - start_time
+        
+        # JSON에서 validation, alternative_plan 필드 추출
+        try:
+            response_text = llm_response.response
+            if '```json' in response_text:
+                start = response_text.find('```json') + 7
+                end = response_text.find('```', start)
+                response_text = response_text[start:end].strip()
+            
+            response_data = json.loads(response_text)
+
+            # TODO : schema의 PlanValResponse 형식을 따르도록 프롬프트 작성
+
+            validation = response_data.get("validation", False)
+            alternative_plan = response_data.get("alternative_plan", None)
+        except:
+            # JSON 파싱 실패 시 기본값
+            validation = False
+            alternative_plan = "JSON 파싱 실패"
+        
+        return PlanValResponse(
+            validation=validation,
+            alternative_plan=alternative_plan,
             process_llm_model=llm_response.model_id,
             process_time=process_time,
             promptTokenCount=llm_response.usageMetadata.promptTokenCount,

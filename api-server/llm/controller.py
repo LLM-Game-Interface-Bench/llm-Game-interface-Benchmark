@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from .service import LLMService
-from .schema import ChatRequest, LLMRequest, LLMResponse, PlanRequest, PlanResponse
+from .schema import ChatRequest, LLMRequest, LLMResponse, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
 from common.schemas.game_request import GameRequest
 from common.schemas.game_response import GameResponse
@@ -42,6 +42,15 @@ async def generate_plan(request: PlanRequest):
     """Plan 생성 API"""
     try:
         return await llm_service.generate_plan(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/val-plan", response_model=PlanValResponse)
+async def validate_plan(request: PlanValRequest):
+    """Plan 검증 API"""
+    try:
+        return await llm_service.validate_plan(request)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
