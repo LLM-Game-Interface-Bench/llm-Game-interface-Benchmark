@@ -36,34 +36,6 @@ async def health_check():
     # llm_service = LLMService()
     return await llm_service.health_check()
 
-
-@router.post("/plan", response_model=PlanResponse)
-async def generate_plan(request: PlanRequest):
-    """Plan 생성 API"""
-    try:
-        return await llm_service.generate_plan(request)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/val-plan", response_model=PlanValResponse)
-async def validate_plan(request: PlanValRequest):
-    """Plan 검증 API"""
-    try:
-        return await llm_service.validate_plan(request)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/script", response_model=ScriptResponse)
-async def generate_script(request: ScriptRequest):
-    """Script 생성 API"""
-    try:
-        return await llm_service.generate_script(request)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
 @router.post("/game-script", response_model=GameResponse)
 async def generate_game_script(request: GameRequest):
     """게임 스크립트 생성"""
@@ -164,3 +136,41 @@ Map Encoding:
         raise HTTPException(status_code=500, detail=str(e))
 
 
+
+        # MAS를 위한 API들
+
+
+@router.post("/plan", response_model=PlanResponse)
+async def generate_plan(request: PlanRequest):
+    """Plan 생성 API"""
+    try:
+        return await llm_service.generate_plan(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/val-plan", response_model=PlanValResponse)
+async def validate_plan(request: PlanValRequest):
+    """Plan 검증 API"""
+    try:
+        return await llm_service.validate_plan(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/script", response_model=ScriptResponse)
+async def generate_script(request: ScriptRequest):
+    """Script 생성 API"""
+    try:
+        return await llm_service.generate_script(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/mas-gen", response_model=GameResponse)
+async def mas_generate(request: PlanRequest):
+    """Multi Agent System 순차 실행 API"""
+    try:
+        return await llm_service.mas_generate(request)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

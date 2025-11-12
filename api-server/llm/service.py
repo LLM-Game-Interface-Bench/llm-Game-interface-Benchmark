@@ -41,40 +41,6 @@ class LLMService:
             LLMService._api_info = get_game_api_info()
             LLMService._state_info = get_game_state_info()
 
-    # async def game_chat(self, message: str, game_state: dict = None) -> LLMResponse:
-    #
-    #     # 캐시된 프롬프트 사용
-    #     full_system_prompt = f"{self._system_prompt}\n\n{self._api_info}\n\n{self._state_info}"
-    #
-    #     # 사용자 메시지에 게임 상태 포함
-    #     user_message = message
-    #     if game_state:
-    #         user_message = f"현재 게임 상태: {game_state}\n\n명령: {message}"
-    #
-    #     # LLM 요청 생성
-    #     llm_request = LLMRequest(
-    #         messages=[
-    #             LLMMessage(role="system", content=full_system_prompt),
-    #             LLMMessage(role="user", content=user_message),
-    #         ],
-    #         model_id="gemini-2.0-flash-lite",
-    #         provider="gemini-text",
-    #     )
-    #
-    #     # LLM 응답 받기
-    #     llm_response = await self.generate_text(llm_request)
-    #
-    #     # 응답 처리 (U,D,R,L → Lua 변환)
-    #     processed_response = self._process_game_response(llm_response.response)
-    #
-    #     # 처리된 응답으로 새 LLMResponse 생성
-    #     return LLMResponse(
-    #         response=processed_response,
-    #         model_id=llm_response.model_id,
-    #         provider=llm_response.provider,
-    #         usageMetadata=llm_response.usageMetadata
-    #     )
-
     async def generate_text(self, request: LLMRequest) -> LLMResponse:
         try:
             response = requests.post(
@@ -95,6 +61,11 @@ class LLMService:
             provider="gemini-text",
         )
         return await self.generate_text(llm_request)
+
+
+
+    # 아래는 MAS를 위한 service들
+
 
     async def generate_plan(self, plan_request: PlanRequest) -> PlanResponse:
         """Plan 생성 API - PlanRequest를 받아 GameRequest로 변환 후 실행 계획만 생성"""
@@ -173,6 +144,9 @@ Map Encoding:
             final_plan = response_data.get("plan", llm_response.response)
         except:
             final_plan = llm_response.response
+        
+        # 토큰 사용량 및 시간 출력
+        print(f"[Plan Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
         
         return PlanResponse(
             plan=final_plan,
@@ -278,6 +252,9 @@ Map Encoding:
             validation = False
             alternative_plan = "JSON 파싱 실패"
         
+        # 토큰 사용량 및 시간 출력
+        print(f"[Plan Validation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
+        
         return PlanValResponse(
             validation=validation,
             alternative_plan=alternative_plan,
@@ -376,6 +353,9 @@ Map Encoding:
         except:
             final_script = "스크립트 생성 실패"
         
+        # 토큰 사용량 및 시간 출력
+        print(f"[Script Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
+        
         return ScriptResponse(
             script=final_script,
             process_llm_model=llm_response.model_id,
@@ -384,6 +364,141 @@ Map Encoding:
             candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
         )
+    
+    async def mas_generate(self, plan_request: PlanRequest) -> GameResponse:
+        """Multi Agent System 순차 실행 API - Plan 생성 → 검증 → Script 생성"""
+        import time
+        import asyncio
+        
+        total_start_time = time.time()
+        
+        # 1단계: Plan 생성
+        print("\n[MAS] 1단계: Plan 생성 시작...")
+        import sys
+        sys.stdout.flush()
+        try:
+            plan_response = await asyncio.wait_for(
+                self.generate_plan(plan_request), 
+                timeout=60.0
+            )
+            print(f"[MAS] Plan 생성 완료: {plan_response.plan[:100]}...")
+            sys.stdout.flush()
+        except asyncio.TimeoutError:
+            raise Exception("Plan 생성 타임아웃 (60초)")
+        
+        # 2단계: Plan 검증
+        print("\n[MAS] 2단계: Plan 검증 시작...")
+        sys.stdout.flush()
+        plan_val_request = PlanValRequest(
+            plan=plan_response.plan,
+            map_index=plan_request.map_index,
+            target_llm_provider=plan_request.target_llm_provider,
+            target_llm_model=plan_request.target_llm_model
+        )
+        
+        try:
+            validation_response = await asyncio.wait_for(
+                self.validate_plan(plan_val_request),
+                timeout=60.0
+            )
+            print(f"[MAS] Plan 검증 완료: validation={validation_response.validation}")
+            sys.stdout.flush()
+        except asyncio.TimeoutError:
+            raise Exception("Plan 검증 타임아웃 (60초)")
+        
+        # 3단계: 최종 Plan 결정 및 Script 생성
+        if validation_response.validation:
+            final_plan = plan_response.plan
+            print(f"[MAS] 원본 Plan 채택: {final_plan[:50]}...")
+            sys.stdout.flush()
+        else:
+            final_plan = validation_response.alternative_plan or plan_response.plan
+            print(f"[MAS] 대안 Plan 채택: {final_plan[:50]}...")
+            sys.stdout.flush()
+        
+        print("\n[MAS] 3단계: Script 생성 시작...")
+        sys.stdout.flush()
+        script_request = ScriptRequest(
+            plan=final_plan,
+            map_index=plan_request.map_index,
+            target_llm_provider=plan_request.target_llm_provider,
+            target_llm_model=plan_request.target_llm_model
+        )
+        
+        try:
+            script_response = await asyncio.wait_for(
+                self.generate_script(script_request),
+                timeout=60.0
+            )
+            print(f"[MAS] Script 생성 완료: {script_response.script[:50]}...")
+            sys.stdout.flush()
+        except asyncio.TimeoutError:
+            raise Exception("Script 생성 타임아웃 (60초)")
+        
+        total_process_time = time.time() - total_start_time
+        print(f"[MAS] 전체 처리 완료: {total_process_time:.2f}초")
+        
+        # 4단계: 스크립트 실행
+        print("\n[MAS] 4단계: 스크립트 실행 시작...")
+        sys.stdout.flush()
+        last_position = await self._execute_script(script_response.script, plan_request.map_index)
+        
+        if last_position is not None:
+            print(f"[MAS] 스크립트 실행 완료: {last_position}")
+            sys.stdout.flush()
+        else:
+            print("[MAS] 스크립트 실행 실패")
+            sys.stdout.flush()
+            last_position = {"x": 0, "y": 0}  # 기본값
+        
+        print(f"[MAS] 전체 처리 완료: {total_process_time:.2f}초")
+        
+        # 최종 토큰 사용량 및 시간 출력
+        total_tokens = plan_response.totalTokenCount + validation_response.totalTokenCount + script_response.totalTokenCount
+        print(f"[MAS Final] 최종 결과 - 전체 시간: {total_process_time:.2f}초, 총 토큰: {total_tokens}개")
+        sys.stdout.flush()
+        
+        # GameResponse 형식으로 반환
+        return GameResponse(
+            process_llm_model=script_response.process_llm_model,
+            process_time=total_process_time,
+            script=script_response.script,
+            plan=final_plan,
+            promptTokenCount=plan_response.promptTokenCount + validation_response.promptTokenCount + script_response.promptTokenCount,
+            candidatesTokenCount=plan_response.candidatesTokenCount + validation_response.candidatesTokenCount + script_response.candidatesTokenCount,
+            totalTokenCount=total_tokens,
+        )
+    
+    async def _execute_script(self, script: str, map_index: int):
+        """EpisodeService의 _execute_script 메서드 참고"""
+        import httpx
+        from common.config import TEST_SERVER_URLS
+        
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                for url in TEST_SERVER_URLS:
+                    try:
+                        response = await client.post(
+                            f"{url}/simulate",
+                            json={"script": script, "map_index": map_index},
+                            headers={"Content-Type": "application/json"}
+                        )
+                        response.raise_for_status()
+                        result = response.json()
+                        
+                        # {"x": int, "y": int} 형태 검증
+                        if isinstance(result, dict) and "x" in result and "y" in result:
+                            return result
+                        else:
+                            return None
+                            
+                    except Exception:
+                        continue
+                        
+                return None  # 모든 URL 시도 실패
+                
+        except Exception:
+            return None
 
     async def _get_game_state(self, map_number) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
