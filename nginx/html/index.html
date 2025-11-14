@@ -6,10 +6,21 @@
     <title>Unity Web Player | KNUSoonSoon</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
+    <script src="config.js"></script>
   </head>
   <body>
+    <!-- Server Config Panel -->
+    <div id="server-config" style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 15px; border-radius: 5px; z-index: 10000; font-family: Arial, sans-serif;">
+      <h4 style="margin: 0 0 10px 0;">Server Mode</h4>
+      <select id="server-select" style="margin: 5px 0; padding: 5px; width: 200px;">
+        <option value="localhost">Redirect to Localhost</option>
+        <option value="original">Use Original Server</option>
+      </select>
+      <div id="current-target" style="font-size: 12px; margin-top: 5px; color: #ccc;">Current: Redirect to Localhost</div>
+    </div>
+    
     <div id="unity-container" class="unity-desktop">
-      <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
+      <canvas id="unity-canvas" width=960 height=600 tabindex="10"></canvas>
       <div id="unity-loading-bar">
         <div id="unity-logo"></div>
         <div id="unity-progress-bar-empty">
@@ -114,6 +125,9 @@
                 document.querySelector("#unity-fullscreen-button").onclick = () => {
                   unityInstance.SetFullscreen(1);
                 };
+                
+                // Store Unity instance globally for input blocking
+                window.unityInstance = unityInstance;
 
               }).catch((message) => {
                 alert(message);
@@ -121,6 +135,26 @@
             };
 
       document.body.appendChild(script);
+
+      // Simple server mode selection
+      const serverSelect = document.getElementById('server-select');
+      const currentTarget = document.getElementById('current-target');
+
+      serverSelect.addEventListener('change', function() {
+        if (this.value === 'localhost') {
+          // Enable URL interception to localhost
+          if (window.updateTargetServer) {
+            window.updateTargetServer('localhost');
+          }
+          currentTarget.textContent = 'Current: Redirect to Localhost';
+        } else {
+          // Disable URL interception (use original hardcoded server)
+          if (window.disableInterception) {
+            window.disableInterception();
+          }
+          currentTarget.textContent = 'Current: Use Original Server';
+        }
+      });
 
     </script>
   </body>
