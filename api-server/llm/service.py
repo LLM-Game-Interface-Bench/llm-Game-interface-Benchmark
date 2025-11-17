@@ -5,6 +5,7 @@ import json
 from typing import Dict, Any
 from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse, ScriptRequest, ScriptResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
+from .map_converter import MapConverter, format_map_for_llm
 import urllib3
 from common.config import TEST_SERVER_URLS
 from common.schemas.game_request import GameRequest, GameState, MapData
@@ -97,24 +98,11 @@ class LLMService:
         message_content += get_game_state_info() + "\n\n"
         
         # 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
+        message_content += f"## CURRENT GAME STATE\n"
 
-Map Information:
-- Width: {game_request.game_state.map.width}
-- Height: {game_request.game_state.map.height}
-- Layers: {game_request.game_state.map.layers}
-
-Map Encoding:
-"""
+        ascii_map_data=format_map_for_llm(game_request.game_state,True)
         
-        for key, value in game_request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
-        
-        # 맵 데이터 추가
-        for layer_idx, layer in enumerate(game_request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        message_content += f"{ascii_map_data}\n"
         
         # 사용자 요청 추가
         message_content += f"\n## USER REQUEST\n{game_request.user_prompt}"
