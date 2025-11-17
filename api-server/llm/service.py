@@ -5,6 +5,7 @@ import json
 from typing import Dict, Any
 from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse, ScriptRequest, ScriptResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
+from .mas_prompts import   get_prompt_for_plan,get_prompt_for_script,get_prompt_for_validate
 from .map_converter import MapConverter, format_map_for_llm
 import urllib3
 from common.config import TEST_SERVER_URLS
@@ -90,10 +91,7 @@ class LLMService:
         GameStateService.validate_game_request(game_request)
         
         # 프롬프트 구성
-
-        # TODO : plan이 적절하게 생성되도록 프롬프트 작성
-
-        message_content = "계획생성" + "\n\n"
+        message_content = get_prompt_for_plan() + "\n\n"
         message_content += get_game_api_info() + "\n\n"
         message_content += get_game_state_info() + "\n\n"
         
