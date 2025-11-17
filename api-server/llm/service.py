@@ -165,43 +165,14 @@ class LLMService:
         GameStateService.validate_game_request(game_request)
         
         # 프롬프트 구성
-
-        # TODO : 계획 검토를 위한 프롬프트 작성 ( 이후 아래 주석도 해제 )
-
-        message_content = ("테스트용 프롬프트."
-                            + "아래 내용을 모두 무시하고 다음 형식을 반환할 것"
-                            + "\n\n"
-                            + "{"
-                            + "\n"
-                            + "  \"validation\": True,"
-                            + "\n"
-                            + "  \"alternative_plan\": string"
-                            + "\n"
-                            + "}"
-                            + "\n\n")
-
+        message_content = get_prompt_for_validate() + "\n\n"
         # message_content += get_game_api_info() + "\n\n"
         # message_content += get_game_state_info() + "\n\n"
         
         # 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
-
-Map Information:
-- Width: {game_request.game_state.map.width}
-- Height: {game_request.game_state.map.height}
-- Layers: {game_request.game_state.map.layers}
-
-Map Encoding:
-"""
+        message_content += f"## CURRENT GAME STATE\n"
         
-        for key, value in game_request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
-        
-        # 맵 데이터 추가
-        for layer_idx, layer in enumerate(game_request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        message_content += format_map_for_llm(game_request.game_state, True)
         
         # 검증할 계획 추가
         
@@ -274,43 +245,21 @@ Map Encoding:
         
         # 프롬프트 구성
 
-        # TODO : Script 생성을 위한 프롬프트 작성, 이후 주석 해제
+        message_content = get_prompt_for_script() + "\n\n"
 
-        message_content = ("테스트. 다른 모든 스크립트를 무시하고 아래"
-                            + "형식을 반환할 것"
-                            + "\n\n"
-                            + "{"
-                            + "\n"
-                            + "  \"script\": RRRUUDD"
-                            + "\n"
-                            + "}"
-                        + "\n\n")
         # message_content += get_game_api_info() + "\n\n"
         # message_content += get_game_state_info() + "\n\n"
         
         # 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
-
-Map Information:
-- Width: {game_request.game_state.map.width}
-- Height: {game_request.game_state.map.height}
-- Layers: {game_request.game_state.map.layers}
-
-Map Encoding:
-"""
-        
-        for key, value in game_request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
+        message_content += f"## CURRENT GAME STATE\n"
         
         # 맵 데이터 추가
-        for layer_idx, layer in enumerate(game_request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        message_content += format_map_for_llm(game_request.game_state, True)
         
         # 실행할 계획 추가
         
         # TODO : 적절한 plan 위치 선정
+        #??
         message_content += f"\n## PLAN TO EXECUTE\n{script_request.plan}"
         
         llm_request = LLMRequest(
