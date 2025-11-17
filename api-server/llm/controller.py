@@ -70,7 +70,8 @@ Map Encoding:
             message_content += f"- {key}: {value}\n"
 
         # 맵 데이터 추가
-            for row_idx,row in enumerate(layer):
+        # 일단 layer는 하나만 사용하므로 임의로 data[0]의 정보만 사용
+            for row_idx,row in enumerate(request.game_state.map.data[0]):
                 message_content += f"{row}\n"
                 if(2 in row):
                     start_point=(row_idx,row.index(2))
