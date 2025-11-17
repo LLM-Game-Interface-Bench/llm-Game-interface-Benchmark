@@ -67,11 +67,11 @@ class MapConverter:
 
 {ascii_map}
 
-## LEGEND
+## TILE ENCODING
 . = Empty space (passable)
 P = Player position
-# = Wall (impassable)
-G = Goal (target destination)
+# = Wall (NOT PASSABLE)
+G = Goal (special destination)
 
 ## MAP INFO
 Size: {game_state.map.width}x{game_state.map.height}
