@@ -70,10 +70,12 @@ Map Encoding:
             message_content += f"- {key}: {value}\n"
 
         # 맵 데이터 추가
-        for layer_idx, layer in enumerate(request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
+            for row_idx,row in enumerate(layer):
                 message_content += f"{row}\n"
+                if(2 in row):
+                    start_point=(row_idx,row.index(2))
+                if(3 in row):
+                    end_point=(row_idx, row.index(3))
 
         # # 사용 가능한 명령어 추가
         # message_content += (
@@ -130,6 +132,8 @@ Map Encoding:
             promptTokenCount=llm_response.usageMetadata.promptTokenCount,
             candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
+            player_pos=start_point,
+            goal_pos=end_point
         )
     except Exception as e:
         print(str(e))
