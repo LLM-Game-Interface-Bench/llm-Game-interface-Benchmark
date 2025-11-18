@@ -2,7 +2,7 @@ import requests
 import os
 import httpx
 import json
-from typing import Dict, Any
+from typing import Dict, List, Any
 from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse, ScriptRequest, ScriptResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
 import urllib3
@@ -545,3 +545,34 @@ Map Encoding:
             return {"status": "healthy", "api_url": self.base_url}
         except Exception as e:
             return {"status": "unhealthy", "error": str(e)}
+
+    async def get_available_models(self) -> Dict[str, List[str]]:
+        '''사용가능한 LLM모델 조회'''
+        result = {}
+        try:
+            response = requests.get(
+                f"{self.base_url}/providers",
+                headers=self.headers
+            )
+            response.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            return {"error": str(e)}
+            
+        providers = response.json()["providers"]
+        for provider in providers:
+            if provider.find("text") == -1:
+                continue
+            try:
+                response = requests.get(
+                    f"{self.base_url}/models/{provider}",
+                    headers=self.headers
+                )
+                response.raise_for_status()
+                models = response.json()["models"]
+                result[provider] = models
+                
+            except:
+                continue
+        return result
+
+        
