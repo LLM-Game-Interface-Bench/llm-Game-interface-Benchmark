@@ -1,161 +1,142 @@
 <!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | KNUSoonSoon</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-    <script src="config.js"></script>
-  </head>
-  <body>
-    <!-- Server Config Panel -->
-    <div id="server-config" style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 15px; border-radius: 5px; z-index: 10000; font-family: Arial, sans-serif;">
-      <h4 style="margin: 0 0 10px 0;">Server Mode</h4>
-      <select id="server-select" style="margin: 5px 0; padding: 5px; width: 200px;">
-        <option value="localhost">Redirect to Localhost</option>
-        <option value="original">Use Original Server</option>
-      </select>
-      <div id="current-target" style="font-size: 12px; margin-top: 5px; color: #ccc;">Current: Redirect to Localhost</div>
-    </div>
-    
-    <div id="unity-container" class="unity-desktop">
-      <canvas id="unity-canvas" width=960 height=600 tabindex="10"></canvas>
-      <div id="unity-loading-bar">
-        <div id="unity-logo"></div>
-        <div id="unity-progress-bar-empty">
-          <div id="unity-progress-bar-full"></div>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Game Interface Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container" style="height: 10vh;"> <h1> LLM Game Interface Demo </h1> </div>
+    <div class="container mw-100 mx-0" style="height: 90vh;">
+        <div class="row h-100">
+            <div class="col">
+                <div class="card m-3">
+                    <div class="card-body">
+                        <h2 class="card-title"> Game Option </h2>
+                        <div class="row mt-1">
+                            <label for="levelSelection" class="col-4 col-form-label"> Level </label>
+                            <div class="col-8">
+                                <select class="form-select" aria-label="level selection" id="levelSelection" disabled>
+                                    <option value="0"> Level 1 </option>
+                                    <option value="1"> Level 2 </option>
+                                    <option value="2"> Level 3 </option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-1">
+                            <label for="turnTimeRange" class="col-4 col-form-label"> Turn Time </label>
+                            <div class="col-5">
+                                <input type="range" class="form-range" id="turnTimeRange" min="0" max="1" step="0.01" disabled>
+                            </div>
+                            <label class="col-3" id="turnTimeLabel"> 0.00s </label>
+                        </div>
+                        <div class="row mt-1">
+                            <label for="resetLevelBtn" class="col-4 col-form-label"> Reset Level </label>
+                            <button type="button" class="btn btn-primary col-8" id="resetLevelBtn" disabled> Reset </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card m-3 h-auto">
+                    <div class="card-body">
+                        <h2 class="card-title"> Logs </h2>
+                        <div class="card m-3">
+                            <div class="card-body d-flex flex-column overflow-y-scroll" style="max-height: 30vh; word-break: break-all;" id="logBox">
+                            </div>
+                        </div>
+                    </div>
+                    
+
+                </div>
+            </div>
+            <div class="col-6">
+                <canvas id="unity-canvas" tabindex="-1" style="width: 100%; aspect-ratio: 16 / 9; background: #231F20"></canvas>
+                <div class="card m-3">
+                    <div class="card-body">
+                        <label for="promptTextArea" class="form-label"> Prompt </label>
+                        <textarea class="form-control" id="promptTextArea" rows="3" placeholder="put in natural prompt..." disabled></textarea>
+                        <button class="btn btn-primary my-1" id="promptSendBtn" disabled> Submit </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card m-3">
+                    <div class="card-body">
+                        <h2 class="card-title"> LLM Selection </h2>
+                        <div class="row mt-1">
+                            <label for="providerSelection" class="col-4 col-form-label"> Provider </label>
+                            <div class="col-8">
+                                <select class="form-select" aria-label="provider selection" id="providerSelection" disabled>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-1">
+                            <label for="modelSelection" class="col-4 col-form-label"> Model </label>
+                            <div class="col-8">
+                                <select class="form-select" aria-label="model selection" id="modelSelection" disabled>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-1">
+                            <button class="btn btn-primary" id="llmSelectionRefreshBtn"><i class="bi bi-arrow-clockwise"></i> Refresh </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card m-3">
+                    <div class="card-body">
+                        <h2 class="card-title"> Misc </h2>
+                        <div class="row mt-1">
+                            <label for="hostInputField" class="form-label col-4">Host</label>
+                            <div class="col-8"><input type="text" class="form-control" id="hostInputField" placeholder=""></div>
+                        </div>
+                        <details class="my-1">
+                            <summary> Used Token In Last Prompt </summary>
+                            <div class="row mt-1">
+                                <label class="form-label col-8">Prompt Token</label>
+                                <span class="col-4" id="lastPromptToken">0</span>
+                            </div>
+                            <div class="row mt-1">
+                                <label class="form-label col-8">Candidates Token</label>
+                                <span class="col-4" id="lastCandidatesToken">0</span>
+                            </div>
+                            <div class="row mt-1">
+                                <label class="form-label col-8">Total Token</label>
+                                <span class="col-4" id="lastTotalToken">0</span>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
-      <div id="unity-warning"> </div>
-      <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">KNUSoonSoon</div>
-      </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="Build/Web.loader.js"></script>
+    <script src="TemplateData/Init.js"></script>
     <script>
-      var canvas = document.querySelector("#unity-canvas");
-
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
-      function unityShowBanner(msg, type) {
-        var warningBanner = document.querySelector("#unity-warning");
-        function updateBannerVisibility() {
-          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-        }
-        var div = document.createElement('div');
-        div.innerHTML = msg;
-        warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
-        else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-          setTimeout(function() {
-            warningBanner.removeChild(div);
-            updateBannerVisibility();
-          }, 5000);
-        }
-        updateBannerVisibility();
-      }
-
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/Web.loader.js";
-      var config = {
+        let UnityInstance;
+        createUnityInstance(document.querySelector("#unity-canvas"), {
         arguments: [],
-        dataUrl: buildUrl + "/Web.data.unityweb",
-        frameworkUrl: buildUrl + "/Web.framework.js.unityweb",
-        codeUrl: buildUrl + "/Web.wasm.unityweb",
+        dataUrl: "Build/Web.data.unityweb",
+        frameworkUrl: "Build/Web.framework.js.unityweb",
+        codeUrl: "Build/Web.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "KNUSoonSoon",
         productVersion: "0.1",
-        showBanner: unityShowBanner,
-      };
-
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
-
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
-        canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
-      } else {
-        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
-        canvas.style.width = "960px";
-        canvas.style.height = "600px";
-      }
-
-      document.querySelector("#unity-loading-bar").style.display = "block";
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
-              }).then((unityInstance) => {
-                document.querySelector("#unity-loading-bar").style.display = "none";
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-                
-                // Store Unity instance globally for input blocking
-                window.unityInstance = unityInstance;
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
-
-      document.body.appendChild(script);
-
-      // Simple server mode selection
-      const serverSelect = document.getElementById('server-select');
-      const currentTarget = document.getElementById('current-target');
-
-      serverSelect.addEventListener('change', function() {
-        if (this.value === 'localhost') {
-          // Enable URL interception to localhost
-          if (window.updateTargetServer) {
-            window.updateTargetServer('localhost');
-          }
-          currentTarget.textContent = 'Current: Redirect to Localhost';
-        } else {
-          // Disable URL interception (use original hardcoded server)
-          if (window.disableInterception) {
-            window.disableInterception();
-          }
-          currentTarget.textContent = 'Current: Use Original Server';
-        }
+      }).then((unityInstance) => {
+        UnityInstance = unityInstance;
+        document.getElementById("levelSelection").disabled = false;
+        document.getElementById("turnTimeRange").disabled = false;
+        document.getElementById("resetLevelBtn").disabled = false;
+        document.getElementById("promptTextArea").disabled = false;
+        document.getElementById("promptSendBtn").disabled = false;
+        document.getElementById("providerSelection").disabled = false;
+        document.getElementById("modelSelection").disabled = false;
+      }).catch((message) => {
+        alert(message);
       });
-
     </script>
-  </body>
+</body>
 </html>
