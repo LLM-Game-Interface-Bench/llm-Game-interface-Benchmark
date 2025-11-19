@@ -37,6 +37,11 @@ async def health_check():
     # llm_service = LLMService()
     return await llm_service.health_check()
 
+@router.get("/available-models", response_model=dict[str, list[str]])
+async def get_models():
+    """LLM 모델 목록 조회"""
+    return await llm_service.get_available_models()
+
 @router.post("/game-script", response_model=GameResponse)
 async def generate_game_script(request: GameRequest):
     """게임 스크립트 생성"""
