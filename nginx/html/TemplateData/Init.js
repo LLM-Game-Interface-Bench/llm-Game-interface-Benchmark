@@ -84,7 +84,8 @@ PrepareFunctions = {
     },
 
     onSubmitPrompt: function() {
-        UnityInstance.SendMessage("GameManager", "Post");
+        let useMas = document.getElementById("multiAgent").checked;
+        UnityInstance.SendMessage("GameManager", "Post", useMas ? "1" : "0");
     },
 
     onClickLogMsg: function() {
