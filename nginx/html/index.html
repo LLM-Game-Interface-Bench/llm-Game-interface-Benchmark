@@ -1,14 +1,134 @@
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LLM Game Interface Demo</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        /* Custom Styles */
+        .card {
+            border-radius: 15px !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+            transition: transform 0.2s ease !important;
+        }
+
+        .card:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border: none !important;
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+            transition: all 0.3s ease !important;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4) !important;
+        }
+
+        #unity-canvas {
+            border: 3px solid #667eea !important;
+            border-radius: 15px !important;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.3) !important;
+        }
+
+        #logBox {
+            background: #0a0a0a !important;
+            border: 1px solid #00ff88 !important;
+            color: #00ff88 !important;
+            font-family: 'Courier New', monospace !important;
+        }
+
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800 !important;
+            text-align: center;
+            margin: 0;
+            padding: 20px 0;
+        }
+
+        .card-title {
+            color: #667eea !important;
+            font-weight: 700 !important;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        .form-select {
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 2px solid #667eea !important;
+            color: #e2e8f0 !important;
+            border-radius: 10px !important;
+            padding: 0.6rem 1rem !important;
+            font-weight: 500 !important;
+            cursor: pointer !important;
+            transition: all 0.3s ease !important;
+        }
+
+        .form-select:hover {
+            border-color: #764ba2 !important;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.3) !important;
+            transform: translateY(-1px) !important;
+        }
+
+        .form-select:focus {
+            border-color: #764ba2 !important;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25) !important;
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+        }
+
+        .form-select option {
+            background: #1a1d29 !important;
+            color: #e2e8f0 !important;
+            padding: 10px !important;
+        }
+
+        .col-form-label {
+            color: #a0aec0 !important;
+            font-weight: 600 !important;
+            font-size: 0.95rem !important;
+        }
+        .form-label {
+            color: #667eea !important;
+            font-weight: 600 !important;
+            font-size: 1rem !important;
+        }
+        .form-control {
+            background: #1a1d29 !important;
+            border: 2px solid #667eea !important;
+            color: #e2e8f0 !important;
+            border-radius: 10px !important;
+            padding: 0.6rem 1rem !important;
+            font-weight: 500 !important;
+        }
+        .form-control:focus {
+            border-color: #764ba2 !important;
+            box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25) !important;
+            background: #1a1d29 !important;
+            color: #e2e8f0 !important;
+        }
+        .form-control::placeholder {
+            color: #64748b !important;
+            opacity: 0.7 !important;
+        }
+    </style>
 </head>
+
 <body>
-    <div class="container" style="height: 10vh;"> <h1> LLM Game Interface Demo </h1> </div>
+    <div class="container-fluid" style="height: 10vh; display: flex; align-items: center; justify-content: center;">
+        <h1>🎮 LLM Game Interface Demo</h1>
+    </div>
     <div class="container mw-100 mx-0" style="height: 90vh;">
         <div class="row h-100">
             <div class="col">
@@ -28,13 +148,15 @@
                         <div class="row mt-1">
                             <label for="turnTimeRange" class="col-4 col-form-label"> Turn Time </label>
                             <div class="col-5">
-                                <input type="range" class="form-range" id="turnTimeRange" min="0" max="1" step="0.01" disabled>
+                                <input type="range" class="form-range" id="turnTimeRange" min="0" max="1" step="0.01"
+                                    disabled>
                             </div>
                             <label class="col-3" id="turnTimeLabel"> 0.00s </label>
                         </div>
                         <div class="row mt-1">
                             <label for="resetLevelBtn" class="col-4 col-form-label"> Reset Level </label>
-                            <button type="button" class="btn btn-primary col-8" id="resetLevelBtn" disabled> Reset </button>
+                            <button type="button" class="btn btn-primary col-8" id="resetLevelBtn" disabled> Reset
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -42,44 +164,49 @@
                     <div class="card-body">
                         <h2 class="card-title"> Logs </h2>
                         <div class="card m-3">
-                            <div class="card-body d-flex flex-column overflow-y-scroll" style="max-height: 30vh; word-break: break-all;" id="logBox">
+                            <div class="card-body d-flex flex-column overflow-y-scroll"
+                                style="max-height: 30vh; word-break: break-all;" id="logBox">
                             </div>
                         </div>
                     </div>
-                    
+
 
                 </div>
             </div>
             <div class="col-6">
-                <canvas id="unity-canvas" tabindex="-1" style="width: 100%; aspect-ratio: 16 / 9; background: #231F20"></canvas>
+                <canvas id="unity-canvas" tabindex="-1"
+                    style="width: 100%; aspect-ratio: 16 / 9; background: #231F20"></canvas>
                 <div class="card m-3">
                     <div class="card-body">
-                        <label for="promptTextArea" class="form-label"> Prompt </label>
-                        <textarea class="form-control" id="promptTextArea" rows="3" placeholder="put in natural prompt..." disabled></textarea>
-                        <button class="btn btn-primary my-1" id="promptSendBtn" disabled> Submit </button>
+                        <h2 class="card-title">Prompt</h2>
+                        <textarea class="form-control mt-2" id="promptTextArea" rows="3"
+                            placeholder="Enter your natural language prompt..." disabled></textarea>
+                        <button class="btn btn-primary w-100 mt-2" id="promptSendBtn" disabled>Submit</button>
                     </div>
                 </div>
             </div>
             <div class="col">
                 <div class="card m-3">
                     <div class="card-body">
-                        <h2 class="card-title"> LLM Selection </h2>
+                        <h2 class="card-title">🤖 LLM Selection </h2>
                         <div class="row mt-1">
-                            <label for="providerSelection" class="col-4 col-form-label"> Provider </label>
+                            <label for="providerSelection" class="col-4 col-form-label">🏢 Provider</label>
                             <div class="col-8">
-                                <select class="form-select" aria-label="provider selection" id="providerSelection" disabled>
+                                <select class="form-select" aria-label="provider selection" id="providerSelection"
+                                    disabled>
                                 </select>
                             </div>
                         </div>
                         <div class="row mt-1">
-                            <label for="modelSelection" class="col-4 col-form-label"> Model </label>
+                            <label for="modelSelection" class="col-4 col-form-label">🧠 Model</label>
                             <div class="col-8">
                                 <select class="form-select" aria-label="model selection" id="modelSelection" disabled>
                                 </select>
                             </div>
                         </div>
                         <div class="row mt-1">
-                            <button class="btn btn-primary" id="llmSelectionRefreshBtn"><i class="bi bi-arrow-clockwise"></i> Refresh </button>
+                            <button class="btn btn-primary" id="llmSelectionRefreshBtn"><i
+                                    class="bi bi-arrow-clockwise"></i> Refresh </button>
                         </div>
                     </div>
                 </div>
@@ -87,8 +214,16 @@
                     <div class="card-body">
                         <h2 class="card-title"> Misc </h2>
                         <div class="row mt-1">
-                            <label for="hostInputField" class="form-label col-4">Host</label>
-                            <div class="col-8"><input type="text" class="form-control" id="hostInputField" placeholder=""></div>
+                            <label for="serverSelect" class="col-4 col-form-label">Server</label>
+                            <div class="col-8">
+                                <select class="form-select" id="serverSelect">
+                                    <option value="localhost">Localhost</option>
+                                    <option value="cloud">Cloud IP</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-1">
+                            <small class="col-12 text-center" id="currentTarget" style="color: #a0aec0;">Current: Localhost</small>
                         </div>
                         <details class="my-1">
                             <summary> Used Token In Last Prompt </summary>
@@ -111,32 +246,35 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
     <script src="Build/Web.loader.js"></script>
     <script src="TemplateData/Init.js"></script>
     <script>
         let UnityInstance;
         createUnityInstance(document.querySelector("#unity-canvas"), {
-        arguments: [],
-        dataUrl: "Build/Web.data.unityweb",
-        frameworkUrl: "Build/Web.framework.js.unityweb",
-        codeUrl: "Build/Web.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
-        companyName: "DefaultCompany",
-        productName: "KNUSoonSoon",
-        productVersion: "0.1",
-      }).then((unityInstance) => {
-        UnityInstance = unityInstance;
-        document.getElementById("levelSelection").disabled = false;
-        document.getElementById("turnTimeRange").disabled = false;
-        document.getElementById("resetLevelBtn").disabled = false;
-        document.getElementById("promptTextArea").disabled = false;
-        document.getElementById("promptSendBtn").disabled = false;
-        document.getElementById("providerSelection").disabled = false;
-        document.getElementById("modelSelection").disabled = false;
-      }).catch((message) => {
-        alert(message);
-      });
+            arguments: [],
+            dataUrl: "Build/Web.data.unityweb",
+            frameworkUrl: "Build/Web.framework.js.unityweb",
+            codeUrl: "Build/Web.wasm.unityweb",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "DefaultCompany",
+            productName: "KNUSoonSoon",
+            productVersion: "0.1",
+        }).then((unityInstance) => {
+            UnityInstance = unityInstance;
+            document.getElementById("levelSelection").disabled = false;
+            document.getElementById("turnTimeRange").disabled = false;
+            document.getElementById("resetLevelBtn").disabled = false;
+            document.getElementById("promptTextArea").disabled = false;
+            document.getElementById("promptSendBtn").disabled = false;
+            document.getElementById("providerSelection").disabled = false;
+            document.getElementById("modelSelection").disabled = false;
+        }).catch((message) => {
+            alert(message);
+        });
     </script>
 </body>
+
 </html>
