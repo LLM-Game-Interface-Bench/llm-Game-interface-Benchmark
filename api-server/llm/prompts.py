@@ -111,36 +111,8 @@ Movement directions:
 
 #### TILE ENCODING
 Tiles are represented by numeric values defined in the encoding dictionary:
-- 0: Empty space (passable)
-- 1: Wall (impassable obstacle)
-- 2: Player current position
-- 3: Goal (target destination)
-
-Complete solution: "RRU"
-
-### EXAMPLE GAME STATE
-```json
-{
-  "map": {
-    "width": 5,
-    "height": 5,
-    "layers": 1,
-    "encoding": {
-      "empty": 0,
-      "player": 2,
-      "wall": 1,
-      "goal": 3
-    },
-    "data": [
-      [
-        .###.
-        #...#
-        #P..#
-        #..G#
-        .###.
-      ]
-    ]
-  }
-}
-```
+- .: Empty space (passable)
+- #: Wall (NOT PASSABLE OBSTACLE)
+- P: Player current position
+- G: Goal (special destination)
 """

@@ -9,3 +9,5 @@ class GameResponse(BaseModel):
     promptTokenCount: int
     candidatesTokenCount: int
     totalTokenCount: int
+    player_pos: tuple
+    goal_pos: tuple

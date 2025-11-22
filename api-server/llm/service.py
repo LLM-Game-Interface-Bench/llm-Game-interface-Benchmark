@@ -5,6 +5,8 @@ import json
 from typing import Dict, List, Any
 from .schema import LLMRequest, LLMResponse, LLMMessage, ChatRequest, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse, ScriptRequest, ScriptResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
+from .mas_prompts import   get_prompt_for_plan,get_prompt_for_script,get_prompt_for_validate
+from .map_converter import MapConverter, format_map_for_llm
 import urllib3
 from common.config import TEST_SERVER_URLS
 from common.schemas.game_request import GameRequest, GameState, MapData
@@ -89,32 +91,16 @@ class LLMService:
         GameStateService.validate_game_request(game_request)
         
         # 프롬프트 구성
-
-        # TODO : plan이 적절하게 생성되도록 프롬프트 작성
-
-        message_content = "계획생성" + "\n\n"
+        message_content = get_prompt_for_plan() + "\n\n"
         message_content += get_game_api_info() + "\n\n"
         message_content += get_game_state_info() + "\n\n"
         
         # 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
+        message_content += f"## CURRENT GAME STATE\n"
 
-Map Information:
-- Width: {game_request.game_state.map.width}
-- Height: {game_request.game_state.map.height}
-- Layers: {game_request.game_state.map.layers}
-
-Map Encoding:
-"""
+        ascii_map_data=format_map_for_llm(game_request.game_state,True)
         
-        for key, value in game_request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
-        
-        # 맵 데이터 추가
-        for layer_idx, layer in enumerate(game_request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        message_content += f"{ascii_map_data}\n"
         
         # 사용자 요청 추가
         message_content += f"\n## USER REQUEST\n{game_request.user_prompt}"
@@ -179,43 +165,14 @@ Map Encoding:
         GameStateService.validate_game_request(game_request)
         
         # 프롬프트 구성
-
-        # TODO : 계획 검토를 위한 프롬프트 작성 ( 이후 아래 주석도 해제 )
-
-        message_content = ("테스트용 프롬프트."
-                            + "아래 내용을 모두 무시하고 다음 형식을 반환할 것"
-                            + "\n\n"
-                            + "{"
-                            + "\n"
-                            + "  \"validation\": True,"
-                            + "\n"
-                            + "  \"alternative_plan\": string"
-                            + "\n"
-                            + "}"
-                            + "\n\n")
-
+        message_content = get_prompt_for_validate() + "\n\n"
         # message_content += get_game_api_info() + "\n\n"
         # message_content += get_game_state_info() + "\n\n"
         
         # 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
-
-Map Information:
-- Width: {game_request.game_state.map.width}
-- Height: {game_request.game_state.map.height}
-- Layers: {game_request.game_state.map.layers}
-
-Map Encoding:
-"""
+        message_content += f"## CURRENT GAME STATE\n"
         
-        for key, value in game_request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
-        
-        # 맵 데이터 추가
-        for layer_idx, layer in enumerate(game_request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        message_content += format_map_for_llm(game_request.game_state, True)
         
         # 검증할 계획 추가
         
@@ -288,43 +245,21 @@ Map Encoding:
         
         # 프롬프트 구성
 
-        # TODO : Script 생성을 위한 프롬프트 작성, 이후 주석 해제
+        message_content = get_prompt_for_script() + "\n\n"
 
-        message_content = ("테스트. 다른 모든 스크립트를 무시하고 아래"
-                            + "형식을 반환할 것"
-                            + "\n\n"
-                            + "{"
-                            + "\n"
-                            + "  \"script\": RRRUUDD"
-                            + "\n"
-                            + "}"
-                        + "\n\n")
         # message_content += get_game_api_info() + "\n\n"
         # message_content += get_game_state_info() + "\n\n"
         
         # 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
-
-Map Information:
-- Width: {game_request.game_state.map.width}
-- Height: {game_request.game_state.map.height}
-- Layers: {game_request.game_state.map.layers}
-
-Map Encoding:
-"""
-        
-        for key, value in game_request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
+        message_content += f"## CURRENT GAME STATE\n"
         
         # 맵 데이터 추가
-        for layer_idx, layer in enumerate(game_request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        message_content += format_map_for_llm(game_request.game_state, True)
         
         # 실행할 계획 추가
         
         # TODO : 적절한 plan 위치 선정
+        #??
         message_content += f"\n## PLAN TO EXECUTE\n{script_request.plan}"
         
         llm_request = LLMRequest(
@@ -366,106 +301,116 @@ Map Encoding:
         )
     
     async def mas_generate(self, plan_request: PlanRequest) -> GameResponse:
-        """Multi Agent System 순차 실행 API - Plan 생성 → 검증 → Script 생성"""
+        """Multi Agent System with LangGraph - Plan 생성 → 검증 → Script 생성"""
         import time
-        import asyncio
+        from typing import TypedDict
+        from langgraph.graph import StateGraph, END
         
-        total_start_time = time.time()
+        # State 정의
+        class AgentState(TypedDict):
+            plan_request: PlanRequest
+            plan_response: PlanResponse
+            validation_response: PlanValResponse
+            script_response: ScriptResponse
+            final_plan: str
+            total_tokens: int
+            start_time: float
         
-        # 1단계: Plan 생성
-        print("\n[MAS] 1단계: Plan 생성 시작...")
-        import sys
-        sys.stdout.flush()
-        try:
-            plan_response = await asyncio.wait_for(
-                self.generate_plan(plan_request), 
-                timeout=60.0
+        # 노드 함수들
+        async def plan_node(state: AgentState) -> AgentState:
+            print("\n[LangGraph] Plan 생성 노드 실행...")
+            plan_response = await self.generate_plan(state["plan_request"])
+            state["plan_response"] = plan_response
+            return state
+        
+        async def validate_node(state: AgentState) -> AgentState:
+            print("\n[LangGraph] Validation 노드 실행...")
+            plan_val_request = PlanValRequest(
+                plan=state["plan_response"].plan,
+                map_index=state["plan_request"].map_index,
+                target_llm_provider=state["plan_request"].target_llm_provider,
+                target_llm_model=state["plan_request"].target_llm_model
             )
-            print(f"[MAS] Plan 생성 완료: {plan_response.plan[:100]}...")
-            sys.stdout.flush()
-        except asyncio.TimeoutError:
-            raise Exception("Plan 생성 타임아웃 (60초)")
+            validation_response = await self.validate_plan(plan_val_request)
+            state["validation_response"] = validation_response
+            return state
         
-        # 2단계: Plan 검증
-        print("\n[MAS] 2단계: Plan 검증 시작...")
-        sys.stdout.flush()
-        plan_val_request = PlanValRequest(
-            plan=plan_response.plan,
-            map_index=plan_request.map_index,
-            target_llm_provider=plan_request.target_llm_provider,
-            target_llm_model=plan_request.target_llm_model
+        async def decide_plan_node(state: AgentState) -> AgentState:
+            print("\n[LangGraph] Plan 결정 노드 실행...")
+            if state["validation_response"].validation:
+                state["final_plan"] = state["plan_response"].plan
+                print(f"[LangGraph] 원본 Plan 채택")
+            else:
+                state["final_plan"] = state["validation_response"].alternative_plan or state["plan_response"].plan
+                print(f"[LangGraph] 대안 Plan 채택")
+            return state
+        
+        async def script_node(state: AgentState) -> AgentState:
+            print("\n[LangGraph] Script 생성 노드 실행...")
+            script_request = ScriptRequest(
+                plan=state["final_plan"],
+                map_index=state["plan_request"].map_index,
+                target_llm_provider=state["plan_request"].target_llm_provider,
+                target_llm_model=state["plan_request"].target_llm_model
+            )
+            script_response = await self.generate_script(script_request)
+            state["script_response"] = script_response
+            return state
+        
+        # 그래프 구성
+        workflow = StateGraph(AgentState)
+        
+        workflow.add_node("plan", plan_node)
+        workflow.add_node("validate", validate_node)
+        workflow.add_node("decide", decide_plan_node)
+        workflow.add_node("script", script_node)
+        
+        workflow.set_entry_point("plan")
+        workflow.add_edge("plan", "validate")
+        workflow.add_edge("validate", "decide")
+        workflow.add_edge("decide", "script")
+        workflow.add_edge("script", END)
+        
+        app = workflow.compile()
+        
+        # 실행
+        start_time = time.time()
+        initial_state = {
+            "plan_request": plan_request,
+            "start_time": start_time
+        }
+        
+        print("\n[LangGraph] 워크플로우 시작...")
+        final_state = await app.ainvoke(initial_state)
+        
+        # 스크립트 실행
+        print("\n[LangGraph] 스크립트 실행...")
+        await self._execute_script(final_state["script_response"].script, plan_request.map_index)
+        
+        total_process_time = time.time() - start_time
+        total_tokens = (
+            final_state["plan_response"].totalTokenCount +
+            final_state["validation_response"].totalTokenCount +
+            final_state["script_response"].totalTokenCount
         )
         
-        try:
-            validation_response = await asyncio.wait_for(
-                self.validate_plan(plan_val_request),
-                timeout=60.0
-            )
-            print(f"[MAS] Plan 검증 완료: validation={validation_response.validation}")
-            sys.stdout.flush()
-        except asyncio.TimeoutError:
-            raise Exception("Plan 검증 타임아웃 (60초)")
+        print(f"\n[LangGraph] 완료 - 시간: {total_process_time:.2f}초, 토큰: {total_tokens}개")
         
-        # 3단계: 최종 Plan 결정 및 Script 생성
-        if validation_response.validation:
-            final_plan = plan_response.plan
-            print(f"[MAS] 원본 Plan 채택: {final_plan[:50]}...")
-            sys.stdout.flush()
-        else:
-            final_plan = validation_response.alternative_plan or plan_response.plan
-            print(f"[MAS] 대안 Plan 채택: {final_plan[:50]}...")
-            sys.stdout.flush()
-        
-        print("\n[MAS] 3단계: Script 생성 시작...")
-        sys.stdout.flush()
-        script_request = ScriptRequest(
-            plan=final_plan,
-            map_index=plan_request.map_index,
-            target_llm_provider=plan_request.target_llm_provider,
-            target_llm_model=plan_request.target_llm_model
-        )
-        
-        try:
-            script_response = await asyncio.wait_for(
-                self.generate_script(script_request),
-                timeout=60.0
-            )
-            print(f"[MAS] Script 생성 완료: {script_response.script[:50]}...")
-            sys.stdout.flush()
-        except asyncio.TimeoutError:
-            raise Exception("Script 생성 타임아웃 (60초)")
-        
-        total_process_time = time.time() - total_start_time
-        print(f"[MAS] 전체 처리 완료: {total_process_time:.2f}초")
-        
-        # 4단계: 스크립트 실행
-        print("\n[MAS] 4단계: 스크립트 실행 시작...")
-        sys.stdout.flush()
-        last_position = await self._execute_script(script_response.script, plan_request.map_index)
-        
-        if last_position is not None:
-            print(f"[MAS] 스크립트 실행 완료: {last_position}")
-            sys.stdout.flush()
-        else:
-            print("[MAS] 스크립트 실행 실패")
-            sys.stdout.flush()
-            last_position = {"x": 0, "y": 0}  # 기본값
-        
-        print(f"[MAS] 전체 처리 완료: {total_process_time:.2f}초")
-        
-        # 최종 토큰 사용량 및 시간 출력
-        total_tokens = plan_response.totalTokenCount + validation_response.totalTokenCount + script_response.totalTokenCount
-        print(f"[MAS Final] 최종 결과 - 전체 시간: {total_process_time:.2f}초, 총 토큰: {total_tokens}개")
-        sys.stdout.flush()
-        
-        # GameResponse 형식으로 반환
         return GameResponse(
-            process_llm_model=script_response.process_llm_model,
+            process_llm_model=final_state["script_response"].process_llm_model,
             process_time=total_process_time,
-            script=script_response.script,
-            plan=final_plan,
-            promptTokenCount=plan_response.promptTokenCount + validation_response.promptTokenCount + script_response.promptTokenCount,
-            candidatesTokenCount=plan_response.candidatesTokenCount + validation_response.candidatesTokenCount + script_response.candidatesTokenCount,
+            script=final_state["script_response"].script,
+            plan=final_state["final_plan"],
+            promptTokenCount=(
+                final_state["plan_response"].promptTokenCount +
+                final_state["validation_response"].promptTokenCount +
+                final_state["script_response"].promptTokenCount
+            ),
+            candidatesTokenCount=(
+                final_state["plan_response"].candidatesTokenCount +
+                final_state["validation_response"].candidatesTokenCount +
+                final_state["script_response"].candidatesTokenCount
+            ),
             totalTokenCount=total_tokens,
         )
     

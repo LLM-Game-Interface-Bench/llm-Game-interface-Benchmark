@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from .service import LLMService
 from .schema import ChatRequest, LLMRequest, LLMResponse, PlanRequest, PlanResponse, PlanValRequest, PlanValResponse, ScriptRequest, ScriptResponse
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
+from .map_converter import MapConverter,format_map_for_llm
 from common.schemas.game_request import GameRequest
 from common.schemas.game_response import GameResponse
 from common.services.game_state_service import GameStateService
@@ -61,24 +62,18 @@ async def generate_game_script(request: GameRequest):
         message_content += get_game_state_info() + "\n\n"
 
         # 현재 게임 상태 정보 추가
-        message_content += f"""## CURRENT GAME STATE
+        message_content += f"## CURRENT GAME STATE\n"
 
-Map Information:
-- Width: {request.game_state.map.width}
-- Height: {request.game_state.map.height}
-- Layers: {request.game_state.map.layers}
+        ascii_map_data=format_map_for_llm(request.game_state,True)
+        
+        message_content += f"{ascii_map_data}\n"
 
-Map Encoding:
-"""
-
-        for key, value in request.game_state.map.encoding.items():
-            message_content += f"- {key}: {value}\n"
-
-        # 맵 데이터 추가
-        for layer_idx, layer in enumerate(request.game_state.map.data):
-            message_content += f"\nMap Data (Layer {layer_idx}):\n"
-            for row in layer:
-                message_content += f"{row}\n"
+        # 일단 layer는 하나만 사용하므로 임의로 data[0]의 정보만 사용
+        for row_idx,row in enumerate(request.game_state.map.data[0]):
+            if(2 in row):
+                start_point=(row_idx,row.index(2))
+            if(3 in row):
+                   end_point=(row_idx, row.index(3))
 
         # # 사용 가능한 명령어 추가
         # message_content += (
@@ -135,6 +130,8 @@ Map Encoding:
             promptTokenCount=llm_response.usageMetadata.promptTokenCount,
             candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
+            player_pos=start_point,
+            goal_pos=end_point
         )
     except Exception as e:
         print(str(e))

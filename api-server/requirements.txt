@@ -5,6 +5,8 @@ python-dotenv==1.0.0
 requests==2.31.0
 httpx==0.25.2
 psycopg2-binary==2.9.9
+langgraph==0.0.20
+langchain-core==0.1.10
 
 # RAG 관련 의존성 (임시 비활성화)
 # sentence-transformers==2.2.2
