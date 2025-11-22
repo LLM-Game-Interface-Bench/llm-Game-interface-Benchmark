@@ -71,7 +71,9 @@
             color: #e2e8f0 !important;
             border-radius: 10px !important;
             padding: 0.6rem 1rem !important;
-            font-weight: 500 !important;
+            font-weight: 600 !important;
+            font-size: 0.95rem !important;
+            letter-spacing: 0.3px !important;
             cursor: pointer !important;
             transition: all 0.3s ease !important;
         }
@@ -91,7 +93,10 @@
         .form-select option {
             background: #1a1d29 !important;
             color: #e2e8f0 !important;
-            padding: 10px !important;
+            padding: 12px 14px !important;
+            font-weight: 500 !important;
+            font-size: 0.92rem !important;
+            letter-spacing: 0.2px !important;
         }
 
         .col-form-label {
@@ -122,6 +127,113 @@
             color: #64748b !important;
             opacity: 0.7 !important;
         }
+
+        details {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            margin-top: 1rem !important;
+        }
+
+        details summary {
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 2px solid #667eea !important;
+            color: #667eea !important;
+            font-weight: 600 !important;
+            font-size: 0.95rem !important;
+            cursor: pointer !important;
+            list-style: none !important;
+            padding: 0.7rem 1rem !important;
+            border-radius: 10px !important;
+            transition: all 0.3s ease !important;
+        }
+
+        details summary::-webkit-details-marker {
+            display: none !important;
+        }
+
+        details summary::before {
+            content: '▶ ' !important;
+            font-size: 0.7rem !important;
+            transition: transform 0.3s ease !important;
+            display: inline-block !important;
+        }
+
+        details[open] summary::before {
+            transform: rotate(90deg) !important;
+        }
+
+        details summary:hover {
+            border-color: #764ba2 !important;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.3) !important;
+            transform: translateY(-1px) !important;
+        }
+
+        .token-container {
+            padding: 1rem 0 0 0 !important;
+        }
+
+        .token-item {
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 2px solid rgba(102, 126, 234, 0.3) !important;
+            border-radius: 8px !important;
+            padding: 0.6rem 0.8rem !important;
+            margin-bottom: 0.6rem !important;
+            transition: all 0.3s ease !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+        }
+
+        .token-item:hover {
+            border-color: #667eea !important;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2) !important;
+            transform: translateX(3px) !important;
+        }
+
+        .token-label {
+            color: #a0aec0 !important;
+            font-weight: 600 !important;
+            font-size: 0.88rem !important;
+            letter-spacing: 0.3px !important;
+        }
+
+        .token-value {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            color: #ffffff !important;
+            padding: 0.3rem 0.7rem !important;
+            border-radius: 6px !important;
+            font-weight: 700 !important;
+            font-size: 0.9rem !important;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3) !important;
+            min-width: 45px !important;
+            text-align: center !important;
+            transition: all 0.3s ease !important;
+        }
+
+        .token-value:hover {
+            transform: scale(1.08) !important;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.5) !important;
+        }
+
+        .token-item.total {
+            border: 2px solid #667eea !important;
+            background: linear-gradient(135deg, #1e2139 0%, #2a2d47 100%) !important;
+        }
+
+        .token-item.total .token-label {
+            color: #f093fb !important;
+            font-weight: 700 !important;
+            font-size: 0.92rem !important;
+            letter-spacing: 0.3px !important;
+        }
+
+        .token-item.total .token-value {
+            background: linear-gradient(135deg, #764ba2 0%, #f093fb 100%) !important;
+            font-size: 1rem !important;
+            padding: 0.4rem 0.8rem !important;
+            box-shadow: 0 3px 8px rgba(118, 75, 162, 0.4) !important;
+        }
     </style>
 </head>
 
@@ -134,29 +246,31 @@
             <div class="col">
                 <div class="card m-3">
                     <div class="card-body">
-                        <h2 class="card-title"> Game Option </h2>
-                        <div class="row mt-1">
-                            <label for="levelSelection" class="col-4 col-form-label"> Level </label>
+                        <h2 class="card-title">⚙️ Game Option </h2>
+                        <div class="row mt-3 align-items-center">
+                            <label for="levelSelection" class="col-4 col-form-label" style="color: #667eea !important; font-weight: 700 !important; font-size: 1.3rem !important;">🎯 Level</label>
                             <div class="col-8">
                                 <select class="form-select" aria-label="level selection" id="levelSelection" disabled>
-                                    <option value="0"> Level 1 </option>
-                                    <option value="1"> Level 2 </option>
-                                    <option value="2"> Level 3 </option>
+                                    <option value="0">Level 1</option>
+                                    <option value="1">Level 2</option>
+                                    <option value="2">Level 3</option>
                                 </select>
                             </div>
                         </div>
-                        <div class="row mt-1">
-                            <label for="turnTimeRange" class="col-4 col-form-label"> Turn Time </label>
+                        <div class="row mt-3 align-items-center">
+                            <label for="turnTimeRange" class="col-4 col-form-label">⏱️ Turn Time</label>
                             <div class="col-5">
                                 <input type="range" class="form-range" id="turnTimeRange" min="0" max="1" step="0.01"
                                     disabled>
                             </div>
-                            <label class="col-3" id="turnTimeLabel"> 0.00s </label>
+                            <label class="col-3 text-center" id="turnTimeLabel" style="color: #667eea; font-weight: 600;">0.00s</label>
                         </div>
-                        <div class="row mt-1">
-                            <label for="resetLevelBtn" class="col-4 col-form-label"> Reset Level </label>
-                            <button type="button" class="btn btn-primary col-8" id="resetLevelBtn" disabled> Reset
-                            </button>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <button type="button" class="btn btn-primary w-100" id="resetLevelBtn" disabled>
+                                    <i class="bi bi-arrow-clockwise"></i> Reset Level
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -165,7 +279,7 @@
                         <h2 class="card-title"> Logs </h2>
                         <div class="card m-3">
                             <div class="card-body d-flex flex-column overflow-y-scroll"
-                                style="max-height: 30vh; word-break: break-all;" id="logBox">
+                                style="max-height: 45vh; word-break: break-all;" id="logBox">
                             </div>
                         </div>
                     </div>
@@ -219,18 +333,20 @@
                                     placeholder=""></div>
                         </div>
                         <details class="my-1">
-                            <summary> Used Token In Last Prompt </summary>
-                            <div class="row mt-1">
-                                <label class="form-label col-8">Prompt Token</label>
-                                <span class="col-4" id="lastPromptToken">0</span>
-                            </div>
-                            <div class="row mt-1">
-                                <label class="form-label col-8">Candidates Token</label>
-                                <span class="col-4" id="lastCandidatesToken">0</span>
-                            </div>
-                            <div class="row mt-1">
-                                <label class="form-label col-8">Total Token</label>
-                                <span class="col-4" id="lastTotalToken">0</span>
+                            <summary>📊 Token Usage</summary>
+                            <div class="token-container">
+                                <div class="token-item">
+                                    <span class="token-label">Prompt token</span>
+                                    <span class="token-value" id="lastPromptToken">0</span>
+                                </div>
+                                <div class="token-item">
+                                    <span class="token-label">Candidates token</span>
+                                    <span class="token-value" id="lastCandidatesToken">0</span>
+                                </div>
+                                <div class="token-item total">
+                                    <span class="token-label">Total token</span>
+                                    <span class="token-value" id="lastTotalToken">0</span>
+                                </div>
                             </div>
                         </details>
                     </div>
