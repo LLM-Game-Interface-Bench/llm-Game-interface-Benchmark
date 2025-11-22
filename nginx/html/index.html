@@ -10,15 +10,23 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         /* Custom Styles */
+        body {
+            background: linear-gradient(135deg, #1a1f3a 0%, #2d1b3d 100%) !important;
+            min-height: 100vh !important;
+        }
+
         .card {
+            background: rgba(26, 32, 53, 0.8) !important;
+            border: 1px solid rgba(102, 126, 234, 0.3) !important;
             border-radius: 15px !important;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+            backdrop-filter: blur(10px) !important;
             transition: transform 0.2s ease !important;
         }
 
         .card:hover {
-            transform: translateY(-3px) !important;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+            transform: translateY(-8px) scale(1.02) !important;
+            box-shadow: 0 20px 50px rgba(102, 126, 234, 0.7) !important;
         }
 
         .btn-primary {
@@ -26,12 +34,48 @@
             border: none !important;
             border-radius: 10px !important;
             font-weight: 600 !important;
-            transition: all 0.3s ease !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            position: relative !important;
+            overflow: hidden !important;
+            width: 70% !important;
+            margin: 0 auto !important;
+            display: block !important;
+        }
+
+        .btn-primary::before {
+            content: '' !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: -100% !important;
+            width: 100% !important;
+            height: 100% !important;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent) !important;
+            transition: left 0.5s !important;
         }
 
         .btn-primary:hover {
-            transform: translateY(-2px) !important;
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4) !important;
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6) !important;
+        }
+
+        .btn-primary:hover::before {
+            left: 100% !important;
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px) scale(0.98) !important;
+            transition: all 0.1s !important;
+        }
+
+        .btn-primary:hover i,
+        .btn-primary:hover [class*="bi-"] {
+            animation: spin 0.8s ease-in-out !important;
+            display: inline-block !important;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
         #unity-canvas {
@@ -80,8 +124,8 @@
 
         .form-select:hover {
             border-color: #764ba2 !important;
-            box-shadow: 0 0 15px rgba(102, 126, 234, 0.3) !important;
-            transform: translateY(-1px) !important;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5) !important;
+            transform: translateY(-3px) scale(1.02) !important;
         }
 
         .form-select:focus {
@@ -99,15 +143,32 @@
             letter-spacing: 0.2px !important;
         }
 
+        /* 드롭다운 메뉴 둥글게 */
+        select {
+            border-radius: 15px !important;
+        }
+        
+        select:focus {
+            border-radius: 15px !important;
+        }
+        
+        /* 브라우저별 드롭다운 스타일링 */
+        select option {
+            border-radius: 8px !important;
+            margin: 2px !important;
+        }
+
         .col-form-label {
             color: #a0aec0 !important;
             font-weight: 600 !important;
             font-size: 0.95rem !important;
+            text-align: center !important;
         }
         .form-label {
             color: #667eea !important;
             font-weight: 600 !important;
             font-size: 1rem !important;
+            text-align: center !important;
         }
         .form-control {
             background: #1a1d29 !important;
@@ -122,6 +183,7 @@
             box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25) !important;
             background: #1a1d29 !important;
             color: #e2e8f0 !important;
+            transform: scale(1.02) !important;
         }
         .form-control::placeholder {
             color: #64748b !important;
@@ -166,7 +228,7 @@
         details summary:hover {
             border-color: #764ba2 !important;
             box-shadow: 0 0 15px rgba(102, 126, 234, 0.3) !important;
-            transform: translateY(-1px) !important;
+            transform: translateY(-2px) scale(1.01) !important;
         }
 
         .token-container {
@@ -177,8 +239,8 @@
             background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
             border: 2px solid rgba(102, 126, 234, 0.3) !important;
             border-radius: 8px !important;
-            padding: 0.6rem 0.8rem !important;
-            margin-bottom: 0.6rem !important;
+            padding: 0.4rem 0.6rem !important;
+            margin-bottom: 0.4rem !important;
             transition: all 0.3s ease !important;
             display: flex !important;
             justify-content: space-between !important;
@@ -187,15 +249,92 @@
 
         .token-item:hover {
             border-color: #667eea !important;
-            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2) !important;
-            transform: translateX(3px) !important;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.4) !important;
+            transform: translateX(5px) scale(1.02) !important;
         }
 
         .token-label {
             color: #a0aec0 !important;
             font-weight: 600 !important;
-            font-size: 0.88rem !important;
+            font-size: 1rem !important;
             letter-spacing: 0.3px !important;
+        }
+
+        .btn-outline-primary {
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 2px solid #667eea !important;
+            color: #e2e8f0 !important;
+            font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            padding: 0.6rem 1.2rem !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            border-radius: 0 !important;
+            position: relative !important;
+            overflow: hidden !important;
+            letter-spacing: 0.5px !important;
+        }
+
+        .btn-outline-primary::before {
+            content: '' !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: -100% !important;
+            width: 100% !important;
+            height: 100% !important;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent) !important;
+            transition: left 0.6s !important;
+        }
+
+        .btn-outline-primary:first-child {
+            border-top-left-radius: 10px !important;
+            border-bottom-left-radius: 10px !important;
+            border-right: 1px solid #667eea !important;
+        }
+
+        .btn-outline-primary:last-child {
+            border-top-right-radius: 10px !important;
+            border-bottom-right-radius: 10px !important;
+            border-left: 1px solid #667eea !important;
+        }
+
+        .btn-outline-primary:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border-color: #8b5cf6 !important;
+            color: #ffffff !important;
+            transform: translateY(-5px) scale(1.08) !important;
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.8) !important;
+        }
+
+        .btn-outline-primary:hover::before {
+            left: 100% !important;
+        }
+
+        .btn-outline-primary:active {
+            transform: translateY(-1px) scale(1.02) !important;
+            transition: all 0.1s !important;
+        }
+
+        .btn-check:checked + .btn-outline-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border-color: #8b5cf6 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.7), inset 0 1px 0 rgba(255,255,255,0.2) !important;
+            transform: scale(1.02) !important;
+        }
+
+        .btn-group {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+            border-radius: 12px !important;
+        }
+
+        .btn-outline-primary:hover .agent-icon {
+            animation: spin 0.8s ease-in-out !important;
+            display: inline-block !important;
+        }
+
+        .agent-icon {
+            margin-right: 0.5rem !important;
+            font-size: 1.1rem !important;
         }
 
         .token-value {
@@ -204,7 +343,7 @@
             padding: 0.3rem 0.7rem !important;
             border-radius: 6px !important;
             font-weight: 700 !important;
-            font-size: 0.9rem !important;
+            font-size: 1.1rem !important;
             box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3) !important;
             min-width: 45px !important;
             text-align: center !important;
@@ -212,8 +351,8 @@
         }
 
         .token-value:hover {
-            transform: scale(1.08) !important;
-            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.5) !important;
+            transform: scale(1.1) rotate(2deg) !important;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.6) !important;
         }
 
         .token-item.total {
@@ -294,8 +433,10 @@
                     <div class="card-body">
                         <h2 class="card-title">Prompt</h2>
                         <textarea class="form-control mt-2" id="promptTextArea" rows="3"
-                            placeholder="Enter your natural language prompt..." disabled></textarea>
-                        <button class="btn btn-primary w-100 mt-2" id="promptSendBtn" disabled>Submit</button>
+                            placeholder="Enter your natural language prompt..." disabled style="resize: none;"></textarea>
+                        <div class="d-flex justify-content-end mt-3">
+                            <button class="btn btn-primary" id="promptSendBtn" disabled>Submit</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -303,31 +444,39 @@
                 <div class="card m-3">
                     <div class="card-body">
                         <h2 class="card-title">🤖 LLM Selection </h2>
-                        <div class="row mt-1">
-                            <label for="providerSelection" class="col-4 col-form-label">🏢 Provider</label>
+                        <div class="row mt-3 align-items-center">
+                            <label for="providerSelection" class="col-4 col-form-label" style="font-size: 1.1rem !important;">🏢 Provider</label>
                             <div class="col-8">
                                 <select class="form-select" aria-label="provider selection" id="providerSelection"
                                     disabled>
                                 </select>
                             </div>
                         </div>
-                        <div class="row mt-1">
-                            <label for="modelSelection" class="col-4 col-form-label">🧠 Model</label>
+                        <div class="row mt-3 align-items-center">
+                            <label for="modelSelection" class="col-4 col-form-label" style="font-size: 1.1rem !important;">🧠 Model</label>
                             <div class="col-8">
                                 <select class="form-select" aria-label="model selection" id="modelSelection" disabled>
                                 </select>
                             </div>
                         </div>
-                        <div class="row mt-1">
-                            <button class="btn btn-primary" id="llmSelectionRefreshBtn"><i
-                                    class="bi bi-arrow-clockwise"></i> Refresh </button>
-                        </div>
                         <div class="row mt-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="useMasCheckbox">
-                                <label class="form-check-label" for="useMasCheckbox" style="color: #667eea; font-weight: 600;">
-                                    🤖 Use MAS (Multi-Agent System)
-                                </label>
+                            <div class="col-12">
+                                <button class="btn btn-primary w-100" id="llmSelectionRefreshBtn"><i
+                                        class="bi bi-arrow-clockwise"></i> Refresh </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card m-3">
+                    <div class="card-body">
+                        <h2 class="card-title">💡 Agent Mode</h2>
+                        <div class="d-flex justify-content-center mt-3">
+                            <div class="btn-group" role="group">
+                                <input type="radio" class="btn-check" name="agentMode" id="singleAgent" checked>
+                                <label class="btn btn-outline-primary" for="singleAgent"><span class="agent-icon">⚡</span>Single Agent</label>
+                                
+                                <input type="radio" class="btn-check" name="agentMode" id="multiAgent">
+                                <label class="btn btn-outline-primary" for="multiAgent"><span class="agent-icon">🔗</span>Multi Agent</label>
                             </div>
                         </div>
                     </div>
@@ -344,15 +493,15 @@
                             <summary>📊 Token Usage</summary>
                             <div class="token-container">
                                 <div class="token-item">
-                                    <span class="token-label">Prompt token</span>
+                                    <span class="token-label">→ Prompt token</span>
                                     <span class="token-value" id="lastPromptToken">0</span>
                                 </div>
                                 <div class="token-item">
-                                    <span class="token-label">Candidates token</span>
+                                    <span class="token-label">← Candidates token</span>
                                     <span class="token-value" id="lastCandidatesToken">0</span>
                                 </div>
                                 <div class="token-item total">
-                                    <span class="token-label">Total token</span>
+                                    <span class="token-label">↔ Total token</span>
                                     <span class="token-value" id="lastTotalToken">0</span>
                                 </div>
                             </div>
