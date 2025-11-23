@@ -70,39 +70,26 @@ class LLMService:
 
 
     async def generate_plan(self, plan_request: PlanRequest) -> PlanResponse:
-        """Plan 생성 API - PlanRequest를 받아 GameRequest로 변환 후 실행 계획만 생성"""
+        """Plan 생성 API"""
         import time
         import json
         from common.services.game_state_service import GameStateService
         from common.schemas.game_request import GameRequest
         
-        # 1. map_index를 사용하여 game_state 가져오기
         game_state = await self._get_game_state(plan_request.map_index)
-        
-        # 2. PlanRequest를 GameRequest로 변환
         game_request = GameRequest(
             user_prompt=plan_request.prompts,
             game_state=game_state,
             target_llm_model=plan_request.target_llm_model,
             target_llm_provider=plan_request.target_llm_provider
         )
-        
-        # 게임 요청 검증
         GameStateService.validate_game_request(game_request)
         
-        # 프롬프트 구성
         message_content = get_prompt_for_plan() + "\n\n"
         message_content += get_game_api_info() + "\n\n"
         message_content += get_game_state_info() + "\n\n"
-        
-        # 게임 상태 정보 추가
         message_content += f"## CURRENT GAME STATE\n"
-
-        ascii_map_data=format_map_for_llm(game_request.game_state,True)
-        
-        message_content += f"{ascii_map_data}\n"
-        
-        # 사용자 요청 추가
+        message_content += format_map_for_llm(game_request.game_state, True)
         message_content += f"\n## USER REQUEST\n{game_request.user_prompt}"
         
         llm_request = LLMRequest(
@@ -115,23 +102,17 @@ class LLMService:
         llm_response = await self.generate_text(llm_request)
         process_time = time.time() - start_time
         
-        # JSON에서 plan 필드 추출
         try:
             response_text = llm_response.response
             if '```json' in response_text:
                 start = response_text.find('```json') + 7
                 end = response_text.find('```', start)
                 response_text = response_text[start:end].strip()
-            
             response_data = json.loads(response_text)
-
-            # TODO : 여기로 plan이 입력됨
-
             final_plan = response_data.get("plan", llm_response.response)
         except:
             final_plan = llm_response.response
         
-        # 토큰 사용량 및 시간 출력
         print(f"[Plan Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
         
         return PlanResponse(
@@ -144,40 +125,24 @@ class LLMService:
         )
     
     async def validate_plan(self, plan_val_request: PlanValRequest) -> PlanValResponse:
-        """Plan 검증 API - PlanValRequest를 받아 GameRequest로 변환 후 계획 검증"""
+        """Plan 검증 API"""
         import time
         import json
         from common.services.game_state_service import GameStateService
         from common.schemas.game_request import GameRequest
         
-        # 1. map_index를 사용하여 game_state 가져오기
         game_state = await self._get_game_state(plan_val_request.map_index)
-        
-        # 2. PlanValRequest를 GameRequest로 변환
         game_request = GameRequest(
             user_prompt=f"Plan to validate: {plan_val_request.plan}",
             game_state=game_state,
             target_llm_model=plan_val_request.target_llm_model,
             target_llm_provider=plan_val_request.target_llm_provider
         )
-        
-        # 게임 요청 검증
         GameStateService.validate_game_request(game_request)
         
-        # 프롬프트 구성
         message_content = get_prompt_for_validate() + "\n\n"
-        # message_content += get_game_api_info() + "\n\n"
-        # message_content += get_game_state_info() + "\n\n"
-        
-        # 게임 상태 정보 추가
         message_content += f"## CURRENT GAME STATE\n"
-        
         message_content += format_map_for_llm(game_request.game_state, True)
-        
-        # 검증할 계획 추가
-        
-        # TODO : 적절한 plan 위치 선정
-        
         message_content += f"\n## PLAN TO VALIDATE\n{plan_val_request.plan}"
         
         llm_request = LLMRequest(
@@ -190,26 +155,19 @@ class LLMService:
         llm_response = await self.generate_text(llm_request)
         process_time = time.time() - start_time
         
-        # JSON에서 validation, alternative_plan 필드 추출
         try:
             response_text = llm_response.response
             if '```json' in response_text:
                 start = response_text.find('```json') + 7
                 end = response_text.find('```', start)
                 response_text = response_text[start:end].strip()
-            
             response_data = json.loads(response_text)
-
-            # TODO : schema의 PlanValResponse 형식을 따르도록 프롬프트 작성
-
             validation = response_data.get("validation", False)
             alternative_plan = response_data.get("alternative_plan", None)
         except:
-            # JSON 파싱 실패 시 기본값
             validation = False
-            alternative_plan = "JSON 파싱 실패"
+            alternative_plan = None
         
-        # 토큰 사용량 및 시간 출력
         print(f"[Plan Validation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
         
         return PlanValResponse(
@@ -223,43 +181,24 @@ class LLMService:
         )
     
     async def generate_script(self, script_request: ScriptRequest) -> ScriptResponse:
-        """Script 생성 API - ScriptRequest를 받아 GameRequest로 변환 후 스크립트 생성"""
+        """Script 생성 API"""
         import time
         import json
         from common.services.game_state_service import GameStateService
         from common.schemas.game_request import GameRequest
         
-        # 1. map_index를 사용하여 game_state 가져오기
         game_state = await self._get_game_state(script_request.map_index)
-        
-        # 2. ScriptRequest를 GameRequest로 변환
         game_request = GameRequest(
             user_prompt=f"Execute this plan: {script_request.plan}",
             game_state=game_state,
             target_llm_model=script_request.target_llm_model,
             target_llm_provider=script_request.target_llm_provider
         )
-        
-        # 게임 요청 검증
         GameStateService.validate_game_request(game_request)
         
-        # 프롬프트 구성
-
         message_content = get_prompt_for_script() + "\n\n"
-
-        # message_content += get_game_api_info() + "\n\n"
-        # message_content += get_game_state_info() + "\n\n"
-        
-        # 게임 상태 정보 추가
         message_content += f"## CURRENT GAME STATE\n"
-        
-        # 맵 데이터 추가
         message_content += format_map_for_llm(game_request.game_state, True)
-        
-        # 실행할 계획 추가
-        
-        # TODO : 적절한 plan 위치 선정
-        #??
         message_content += f"\n## PLAN TO EXECUTE\n{script_request.plan}"
         
         llm_request = LLMRequest(
@@ -272,23 +211,17 @@ class LLMService:
         llm_response = await self.generate_text(llm_request)
         process_time = time.time() - start_time
         
-        # JSON에서 script 필드 추출
         try:
             response_text = llm_response.response
             if '```json' in response_text:
                 start = response_text.find('```json') + 7
                 end = response_text.find('```', start)
                 response_text = response_text[start:end].strip()
-            
             response_data = json.loads(response_text)
-            
-            # TODO : "script" (str) 만 반환하도록 프롬프트를 작성해야함
-            
             final_script = response_data.get("script")
         except:
             final_script = "스크립트 생성 실패"
         
-        # 토큰 사용량 및 시간 출력
         print(f"[Script Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
         
         return ScriptResponse(
@@ -300,61 +233,180 @@ class LLMService:
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
         )
     
-    async def mas_generate(self, plan_request: PlanRequest) -> GameResponse:
-        """Multi Agent System with LangGraph - Plan 생성 → 검증 → Script 생성"""
+    async def mas_generate(self, game_request: GameRequest) -> GameResponse:
+        """Multi Agent System - GameRequest를 직접 받아서 처리"""
         import time
-        from typing import TypedDict
+        from typing import TypedDict, List
         from langgraph.graph import StateGraph, END
         
         # State 정의
         class AgentState(TypedDict):
-            plan_request: PlanRequest
-            plan_response: PlanResponse
-            validation_response: PlanValResponse
+            game_request: GameRequest
+            current_plan: str
+            validation_success: bool
+            iteration: int
+            max_iterations: int
             script_response: ScriptResponse
-            final_plan: str
+            total_prompt_tokens: int
+            total_candidates_tokens: int
             total_tokens: int
-            start_time: float
         
-        # 노드 함수들
+        # 노드 함수들 - game_state를 직접 사용
         async def plan_node(state: AgentState) -> AgentState:
             print("\n[LangGraph] Plan 생성 노드 실행...")
-            plan_response = await self.generate_plan(state["plan_request"])
-            state["plan_response"] = plan_response
+            import time
+            import json
+            
+            message_content = get_prompt_for_plan() + "\n\n"
+            message_content += get_game_api_info() + "\n\n"
+            message_content += get_game_state_info() + "\n\n"
+            message_content += f"## CURRENT GAME STATE\n"
+            message_content += format_map_for_llm(state["game_request"].game_state, True)
+            message_content += f"\n## USER REQUEST\n{state['game_request'].user_prompt}"
+            
+            llm_request = LLMRequest(
+                messages=[LLMMessage(role="user", content=message_content)],
+                model_id=state["game_request"].target_llm_model or "gemini-2.0-flash-lite",
+                provider=state["game_request"].target_llm_provider or "gemini-text",
+            )
+            
+            start_time = time.time()
+            llm_response = await self.generate_text(llm_request)
+            process_time = time.time() - start_time
+            
+            try:
+                response_text = llm_response.response
+                if '```json' in response_text:
+                    start = response_text.find('```json') + 7
+                    end = response_text.find('```', start)
+                    response_text = response_text[start:end].strip()
+                response_data = json.loads(response_text)
+                final_plan = response_data.get("plan", llm_response.response)
+            except:
+                final_plan = llm_response.response
+            
+            print(f"[Plan Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
+            
+            state["current_plan"] = final_plan
+            state["total_prompt_tokens"] = llm_response.usageMetadata.promptTokenCount
+            state["total_candidates_tokens"] = llm_response.usageMetadata.candidatesTokenCount
+            state["total_tokens"] = llm_response.usageMetadata.totalTokenCount
+            state["iteration"] = 0
+            state["validation_success"] = False
             return state
         
         async def validate_node(state: AgentState) -> AgentState:
-            print("\n[LangGraph] Validation 노드 실행...")
-            plan_val_request = PlanValRequest(
-                plan=state["plan_response"].plan,
-                map_index=state["plan_request"].map_index,
-                target_llm_provider=state["plan_request"].target_llm_provider,
-                target_llm_model=state["plan_request"].target_llm_model
+            print(f"\n[LangGraph] Validation 노드 실행 ({state['iteration'] + 1}/{state['max_iterations']})...")
+            import time
+            import json
+            
+            message_content = get_prompt_for_validate() + "\n\n"
+            message_content += f"## CURRENT GAME STATE\n"
+            message_content += format_map_for_llm(state["game_request"].game_state, True)
+            message_content += f"\n## PLAN TO VALIDATE\n{state['current_plan']}"
+            
+            llm_request = LLMRequest(
+                messages=[LLMMessage(role="user", content=message_content)],
+                model_id=state["game_request"].target_llm_model or "gemini-2.0-flash-lite",
+                provider=state["game_request"].target_llm_provider or "gemini-text",
             )
-            validation_response = await self.validate_plan(plan_val_request)
-            state["validation_response"] = validation_response
+            
+            start_time = time.time()
+            llm_response = await self.generate_text(llm_request)
+            process_time = time.time() - start_time
+            
+            try:
+                response_text = llm_response.response
+                if '```json' in response_text:
+                    start = response_text.find('```json') + 7
+                    end = response_text.find('```', start)
+                    response_text = response_text[start:end].strip()
+                response_data = json.loads(response_text)
+                validation = response_data.get("validation", False)
+                alternative_plan = response_data.get("alternative_plan", None)
+            except Exception as e:
+                print(f"[LangGraph] Validation JSON 파싱 오류: {str(e)}")
+                response_data = None
+                validation = False
+                alternative_plan = None
+            
+            print(f"[Plan Validation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
+            
+            state["total_prompt_tokens"] += llm_response.usageMetadata.promptTokenCount
+            state["total_candidates_tokens"] += llm_response.usageMetadata.candidatesTokenCount
+            state["total_tokens"] += llm_response.usageMetadata.totalTokenCount
+            state["iteration"] += 1
+            
+            if validation:
+                reason = response_data.get('reason', '이유 없음')
+                print(f"[LangGraph] Validation 성공! - 이유: {reason}")
+                state["validation_success"] = True
+            else:
+                reason = response_data.get('reason', '이유 없음') if response_data else 'JSON 파싱 실패'
+                print(f"[LangGraph] Validation 실패 - 이유: {reason}")
+                if alternative_plan:
+                    state["current_plan"] = alternative_plan
+                    print(f"[LangGraph] 대안 Plan으로 교체")
+                else:
+                    print(f"[LangGraph] 대안 Plan 없음")
+            
             return state
         
-        async def decide_plan_node(state: AgentState) -> AgentState:
-            print("\n[LangGraph] Plan 결정 노드 실행...")
-            if state["validation_response"].validation:
-                state["final_plan"] = state["plan_response"].plan
-                print(f"[LangGraph] 원본 Plan 채택")
+        def should_continue_validation(state: AgentState) -> str:
+            if state["validation_success"]:
+                return "script"
+            elif state["iteration"] >= state["max_iterations"]:
+                print(f"[LangGraph] 최대 시도 횟수 도달")
+                return "script"
             else:
-                state["final_plan"] = state["validation_response"].alternative_plan or state["plan_response"].plan
-                print(f"[LangGraph] 대안 Plan 채택")
-            return state
+                return "validate"
         
         async def script_node(state: AgentState) -> AgentState:
             print("\n[LangGraph] Script 생성 노드 실행...")
-            script_request = ScriptRequest(
-                plan=state["final_plan"],
-                map_index=state["plan_request"].map_index,
-                target_llm_provider=state["plan_request"].target_llm_provider,
-                target_llm_model=state["plan_request"].target_llm_model
+            import time
+            import json
+            
+            message_content = get_prompt_for_script() + "\n\n"
+            message_content += f"## CURRENT GAME STATE\n"
+            message_content += format_map_for_llm(state["game_request"].game_state, True)
+            message_content += f"\n## PLAN TO EXECUTE\n{state['current_plan']}"
+            
+            llm_request = LLMRequest(
+                messages=[LLMMessage(role="user", content=message_content)],
+                model_id=state["game_request"].target_llm_model or "gemini-2.0-flash-lite",
+                provider=state["game_request"].target_llm_provider or "gemini-text",
             )
-            script_response = await self.generate_script(script_request)
-            state["script_response"] = script_response
+            
+            start_time = time.time()
+            llm_response = await self.generate_text(llm_request)
+            process_time = time.time() - start_time
+            
+            try:
+                response_text = llm_response.response
+                if '```json' in response_text:
+                    start = response_text.find('```json') + 7
+                    end = response_text.find('```', start)
+                    response_text = response_text[start:end].strip()
+                response_data = json.loads(response_text)
+                final_script = response_data.get("script")
+            except:
+                final_script = "스크립트 생성 실패"
+            
+            print(f"[Script Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
+            
+            state["script_response"] = ScriptResponse(
+                script=final_script,
+                process_llm_model=llm_response.model_id,
+                process_time=process_time,
+                promptTokenCount=llm_response.usageMetadata.promptTokenCount,
+                candidatesTokenCount=llm_response.usageMetadata.candidatesTokenCount,
+                totalTokenCount=llm_response.usageMetadata.totalTokenCount
+            )
+            
+            state["total_prompt_tokens"] += llm_response.usageMetadata.promptTokenCount
+            state["total_candidates_tokens"] += llm_response.usageMetadata.candidatesTokenCount
+            state["total_tokens"] += llm_response.usageMetadata.totalTokenCount
+            
             return state
         
         # 그래프 구성
@@ -362,13 +414,18 @@ class LLMService:
         
         workflow.add_node("plan", plan_node)
         workflow.add_node("validate", validate_node)
-        workflow.add_node("decide", decide_plan_node)
         workflow.add_node("script", script_node)
         
         workflow.set_entry_point("plan")
         workflow.add_edge("plan", "validate")
-        workflow.add_edge("validate", "decide")
-        workflow.add_edge("decide", "script")
+        workflow.add_conditional_edges(
+            "validate",
+            should_continue_validation,
+            {
+                "validate": "validate",
+                "script": "script"
+            }
+        )
         workflow.add_edge("script", END)
         
         app = workflow.compile()
@@ -376,43 +433,39 @@ class LLMService:
         # 실행
         start_time = time.time()
         initial_state = {
-            "plan_request": plan_request,
-            "start_time": start_time
+            "game_request": game_request,
+            "max_iterations": 3
         }
         
         print("\n[LangGraph] 워크플로우 시작...")
         final_state = await app.ainvoke(initial_state)
         
-        # 스크립트 실행
-        print("\n[LangGraph] 스크립트 실행...")
-        await self._execute_script(final_state["script_response"].script, plan_request.map_index)
-        
         total_process_time = time.time() - start_time
-        total_tokens = (
-            final_state["plan_response"].totalTokenCount +
-            final_state["validation_response"].totalTokenCount +
-            final_state["script_response"].totalTokenCount
-        )
         
-        print(f"\n[LangGraph] 완료 - 시간: {total_process_time:.2f}초, 토큰: {total_tokens}개")
+        print(f"\n[LangGraph] 완료 - 시간: {total_process_time:.2f}초, 토큰: {final_state['total_tokens']}개")
+        
+        # player_pos와 goal_pos 추출
+        player_pos = None
+        goal_pos = None
+        for row_idx, row in enumerate(game_request.game_state.map.data[0]):
+            if 2 in row:
+                player_pos = (row_idx, row.index(2))
+            if 3 in row:
+                goal_pos = (row_idx, row.index(3))
         
         return GameResponse(
             process_llm_model=final_state["script_response"].process_llm_model,
             process_time=total_process_time,
             script=final_state["script_response"].script,
-            plan=final_state["final_plan"],
-            promptTokenCount=(
-                final_state["plan_response"].promptTokenCount +
-                final_state["validation_response"].promptTokenCount +
-                final_state["script_response"].promptTokenCount
-            ),
-            candidatesTokenCount=(
-                final_state["plan_response"].candidatesTokenCount +
-                final_state["validation_response"].candidatesTokenCount +
-                final_state["script_response"].candidatesTokenCount
-            ),
-            totalTokenCount=total_tokens,
+            plan=final_state["current_plan"],
+            promptTokenCount=final_state["total_prompt_tokens"],
+            candidatesTokenCount=final_state["total_candidates_tokens"],
+            totalTokenCount=final_state["total_tokens"],
+            player_pos=player_pos,
+            goal_pos=goal_pos
         )
+    
+
     
     async def _execute_script(self, script: str, map_index: int):
         """EpisodeService의 _execute_script 메서드 참고"""
