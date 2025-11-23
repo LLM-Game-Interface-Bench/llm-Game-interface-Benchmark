@@ -5,6 +5,7 @@ from .schema import EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScrip
 from common.config import TEST_SERVER_URLS
 from common.schemas.game_request import GameRequest, GameState, MapData
 from common.schemas.game_response import GameResponse
+from .calculate import calculate_scores
 import time
 import httpx
 import logging
@@ -97,7 +98,8 @@ class EpisodeService:
                         'token': response.totalTokenCount,
                         'generation_time': response.process_time,
                         'player_pos':response.player_pos,
-                        'goal_pos':response.goal_pos
+                        'goal_pos':response.goal_pos,
+                        'fail_count': getattr(response, 'fail_count', 0)
                     })
                     
                 except Exception as script_error:
@@ -119,7 +121,7 @@ class EpisodeService:
                 # 8001 포트로 스크립트 실행 요청
                 last_position = await self._execute_script(script_info['script'], request.map_index)
                 
-                scores_data = self.calculate_scores(script_info, game_state, last_position)
+                scores_data = calculate_scores(script_info, game_state, last_position)
 
                 if last_position is not None:
                     # Episode 생성 및 데이터베이스 저장
@@ -137,6 +139,7 @@ class EpisodeService:
                         token_score=scores_data['token_score'],
                         time_score=scores_data['time_score'],
                         score=scores_data['score'],
+                        fail_count=script_info['fail_count'],
                         map_index=request.map_index
                     )
                     self.db.add(episode)
@@ -275,120 +278,6 @@ class EpisodeService:
         # 최대 10개까지만
         return lines[:10] if lines else ["Move to the goal"]
     
-    def _astar_pathfinding(self, start: tuple, goal: tuple, game_map: list) -> list:
-        """A* pathfinding algorithm to find optimal path"""
-        import heapq
-        
-        height, width = len(game_map), len(game_map[0])
-        
-        def heuristic(a, b):
-            return abs(a[0] - b[0]) + abs(a[1] - b[1])
-        
-        def get_neighbors(pos):
-            neighbors = []
-            for dx, dy in [(0,1), (1,0), (0,-1), (-1,0)]:
-                nx, ny = pos[0] + dx, pos[1] + dy
-                if 0 <= nx < height and 0 <= ny < width and game_map[nx][ny] != 1:
-                    neighbors.append((nx, ny))
-            return neighbors
-        
-        open_set = [(0, start)]
-        came_from = {}
-        g_score = {start: 0}
-        f_score = {start: heuristic(start, goal)}
-        
-        while open_set:
-            current = heapq.heappop(open_set)[1]
-            
-            if current == goal:
-                path = []
-                while current in came_from:
-                    path.append(current)
-                    current = came_from[current]
-                path.append(start)
-                return path[::-1]
-            
-            for neighbor in get_neighbors(current):
-                tentative_g = g_score[current] + 1
-                
-                if neighbor not in g_score or tentative_g < g_score[neighbor]:
-                    came_from[neighbor] = current
-                    g_score[neighbor] = tentative_g
-                    f_score[neighbor] = tentative_g + heuristic(neighbor, goal)
-                    heapq.heappush(open_set, (f_score[neighbor], neighbor))
-        
-        return []  # No path found
-    
-    def _parse_script_moves(self, script: str) -> int:
-        """Parse script to count actual moves made"""
-        if not script:
-            return 0
-        
-        move_commands = ['move_up', 'move_down', 'move_left', 'move_right', 'r', 'l', 'u', 'd']
-        moves = 0
-        
-        for line in script.split('\n'):
-            line = line.strip().lower()
-            if any(cmd in line for cmd in move_commands):
-                moves += 1
-        
-        return moves
-
-    def calculate_scores(self, script_info: dict, game_state: GameState, last_position: dict) -> dict:
-        """Calculate comprehensive score using A* algorithm for optimal path comparison"""
-        
-        goal_pos = script_info['goal_pos']
-        init_pos = script_info['player_pos']
-        
-        # Convert positions to tuple format for A*
-        start_tuple = (init_pos[0], init_pos[1]) if isinstance(init_pos, (list, tuple)) else (init_pos['x'], init_pos['y'])
-        goal_tuple = (goal_pos[0], goal_pos[1]) if isinstance(goal_pos, (list, tuple)) else (goal_pos['x'], goal_pos['y'])
-        
-        # Goal achievement score
-        goal_score = 1.0 if (last_position['x'], last_position['y']) == goal_tuple else 0.0
-        
-        # Get actual game map from game_state
-        game_map = game_state.map.data[0]  # Use first layer of the map
-        
-        # Calculate optimal path using A*
-        optimal_path = self._astar_pathfinding(start_tuple, goal_tuple, game_map)
-        optimal_moves = len(optimal_path) - 1 if optimal_path else float('inf')
-        
-        # Count actual moves from script
-        actual_moves = self._parse_script_moves(script_info.get('script', ''))
-        
-        # Distance efficiency score (compare actual vs optimal moves)
-        if optimal_moves == 0:
-            distance_score = 1.0 if actual_moves == 0 else 0.0
-        elif optimal_moves == float('inf'):
-            distance_score = 0.0  # No valid path exists
-        else:
-            # Higher score for fewer moves relative to optimal
-            efficiency_ratio = optimal_moves / max(actual_moves, 1)
-            distance_score = min(1.0, efficiency_ratio)
-        
-        # Token efficiency score
-        token_efficiency = max(0, 1.0 - (script_info['token'] / 10000))
-
-        # Time efficiency score
-        time_efficiency = max(0, 1.0 - (script_info['generation_time'] / 30))
-        
-        # Weighted final score
-        final_score = (
-            goal_score * 0.4 +
-            distance_score * 0.25 +
-            token_efficiency * 0.15 +
-            time_efficiency * 0.2
-        )
-        
-        return {
-            'success': goal_score,
-            'distance_score': distance_score,
-            'token_score': token_efficiency,
-            'time_score': time_efficiency,
-            'score': final_score
-        }
-
     def export_episodes_to_csv(self, episodes: List[Union[Episode, None]], model_name: str):
         """Export episodes to CSV file"""
         import csv

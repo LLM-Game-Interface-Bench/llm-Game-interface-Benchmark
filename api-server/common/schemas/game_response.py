@@ -11,3 +11,4 @@ class GameResponse(BaseModel):
     totalTokenCount: int
     player_pos: tuple
     goal_pos: tuple
+    fail_count: int = 0

@@ -16,6 +16,7 @@ class EpisodeBase(BaseModel):
     token_score: Optional[float] = None
     time_score: Optional[float] = None
     score: Optional[float] = None
+    fail_count: Optional[int] = None
     map_index: Optional[int] = None
 
 class EpisodeCreate(EpisodeBase):

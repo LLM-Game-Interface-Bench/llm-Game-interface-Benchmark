@@ -168,7 +168,7 @@ class LLMService:
             validation = False
             alternative_plan = None
         
-        print(f"[Plan Validation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
+        print(f"[Plan Validation] 완료 - 검증: {validation}, 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
         
         return PlanValResponse(
             validation=validation,
@@ -250,6 +250,7 @@ class LLMService:
             total_prompt_tokens: int
             total_candidates_tokens: int
             total_tokens: int
+            total_fail_count: int
         
         # 노드 함수들 - game_state를 직접 사용
         async def plan_node(state: AgentState) -> AgentState:
@@ -293,10 +294,12 @@ class LLMService:
             state["total_tokens"] = llm_response.usageMetadata.totalTokenCount
             state["iteration"] = 0
             state["validation_success"] = False
+            state["total_fail_count"] = 0
             return state
         
         async def validate_node(state: AgentState) -> AgentState:
             print(f"\n[LangGraph] Validation 노드 실행 ({state['iteration'] + 1}/{state['max_iterations']})...")
+            print(f"[LangGraph] 검증할 Plan: {state['current_plan']}")
             import time
             import json
             
@@ -344,6 +347,7 @@ class LLMService:
             else:
                 reason = response_data.get('reason', '이유 없음') if response_data else 'JSON 파싱 실패'
                 print(f"[LangGraph] Validation 실패 - 이유: {reason}")
+                state["total_fail_count"] += 1
                 if alternative_plan:
                     state["current_plan"] = alternative_plan
                     print(f"[LangGraph] 대안 Plan으로 교체")
@@ -453,6 +457,8 @@ class LLMService:
             if 3 in row:
                 goal_pos = (row_idx, row.index(3))
         
+        print(f"\n[LangGraph] 최종 결과 - 검증 실패 횟수: {final_state['total_fail_count']}개")
+        
         return GameResponse(
             process_llm_model=final_state["script_response"].process_llm_model,
             process_time=total_process_time,
@@ -462,7 +468,8 @@ class LLMService:
             candidatesTokenCount=final_state["total_candidates_tokens"],
             totalTokenCount=final_state["total_tokens"],
             player_pos=player_pos,
-            goal_pos=goal_pos
+            goal_pos=goal_pos,
+            fail_count=final_state["total_fail_count"]
         )
     
 
