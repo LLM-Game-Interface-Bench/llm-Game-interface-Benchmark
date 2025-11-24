@@ -13,7 +13,7 @@ from .schema import (
 )
 from .prompts import get_system_prompt, get_game_api_info, get_game_state_info
 from .map_converter import MapConverter, format_map_for_llm
-from common.schemas.game_request import GameRequest
+from common.schemas.game_request import GameRequest, MasModelSpecificRequest
 from common.schemas.game_response import GameResponse
 from common.services.game_state_service import GameStateService
 
@@ -55,7 +55,7 @@ async def get_models():
 
 
 @router.post("/game-script", response_model=GameResponse)
-async def generate_game_script(request: GameRequest):
+async def generate_game_script(request: MasModelSpecificRequest):
     """게임 스크립트 생성 (MAS 사용)"""
     try:
         # 게임 요청 검증
