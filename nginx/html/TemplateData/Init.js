@@ -29,6 +29,12 @@ Logger = {
 
 PrepareFunctions = {
     llmList: {},
+    selectedLLM: {
+        Single: {},
+        Plan: {},
+        Validation: {},
+        Script: {}
+    },
 
     UpdateLLMList: function() {
         let hostURL = document.getElementById("hostInputField").value;
@@ -48,13 +54,36 @@ PrepareFunctions = {
                 providerSelect.appendChild(e);
             }
             PrepareFunctions.onProviderChange();
+
+            let defaultProvider = providerSelect.value;
+            let defaultModel = document.getElementById("modelSelection").value;
+            PrepareFunctions.selectedLLM.Single = { provider: defaultProvider, model: defaultModel };
+            PrepareFunctions.selectedLLM.Plan = { provider: defaultProvider, model: defaultModel };
+            PrepareFunctions.selectedLLM.Validation = { provider: defaultProvider, model: defaultModel };
+            PrepareFunctions.selectedLLM.Script = { provider: defaultProvider, model: defaultModel };
         })
         .catch((error) => {
             Logger.LogError(`Invalid URL: ${URL.href}: ${error}`);
         });
     },
 
+    onAgentChange: function(elem) {
+        document.querySelectorAll("#agentSelection a").forEach((e) => {
+            e.classList.remove("active");
+        });
+        elem.classList.add("active");
+
+        let agent = elem.innerText;
+        let providerSelect = document.getElementById("providerSelection");
+        let modelSelect = document.getElementById("modelSelection");
+        providerSelect.value = PrepareFunctions.selectedLLM[agent].provider;
+        providerSelect.dispatchEvent(new Event('change'));
+        modelSelect.value = PrepareFunctions.selectedLLM[agent].model;
+    },
+
     onProviderChange: function() {
+        let agent = document.querySelector("#agentSelection a.active").innerText;
+
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
         let provider = providerSelect.value;
@@ -66,6 +95,17 @@ PrepareFunctions = {
             e.text = model;
             modelSelect.appendChild(e);
         }
+
+        PrepareFunctions.selectedLLM[agent].provider = providerSelect.value;
+        PrepareFunctions.selectedLLM[agent].model = modelSelect.value;
+    },
+
+    onModelChange: function() {
+        let agent = document.querySelector("#agentSelection a.active").innerText;
+        let providerSelect = document.getElementById("providerSelection");
+        let modelSelect = document.getElementById("modelSelection");
+        PrepareFunctions.selectedLLM[agent].provider = providerSelect.value;
+        PrepareFunctions.selectedLLM[agent].model = modelSelect.value;
     },
 
     onResetLevel: function() {
@@ -84,8 +124,7 @@ PrepareFunctions = {
     },
 
     onSubmitPrompt: function() {
-        let useMas = document.getElementById("multiAgent").checked;
-        UnityInstance.SendMessage("GameManager", "Post", useMas ? "1" : "0");
+        UnityInstance.SendMessage("GameManager", "Post");
     },
 
     onClickLogMsg: function() {

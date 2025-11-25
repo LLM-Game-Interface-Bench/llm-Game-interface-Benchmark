@@ -283,8 +283,6 @@
             box-shadow: 0 0 20px rgba(90, 111, 221, 0.7) !important;
             transform: scale(1.02) !important;
         }
-            transform: translateX(5px) scale(1.02) !important;
-        }
 
         .token-label {
             color: #a0aec0 !important;
@@ -299,7 +297,7 @@
             color: #e2e8f0 !important;
             font-weight: 600 !important;
             font-size: 0.9rem !important;
-Host            padding: 0.5rem 1rem !important;
+            padding: 0.5rem 1rem !important;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
             border-radius: 0 !important;
             position: relative !important;
@@ -482,6 +480,11 @@ Host            padding: 0.5rem 1rem !important;
                 <div class="card m-3">
                     <div class="card-body">
                         <h2 class="card-title">🤖 LLM Selection </h2>
+                        <ul id="agentSelection" class="nav nav-pills">
+                            <li class="nav-item"> <a class="nav-link active" onclick="PrepareFunctions.onAgentChange(this);">Plan</a> </li>
+                            <li class="nav-item"> <a class="nav-link" onclick="PrepareFunctions.onAgentChange(this);">Validation</a> </li>
+                            <li class="nav-item"> <a class="nav-link" onclick="PrepareFunctions.onAgentChange(this);">Script</a> </li>
+                        </ul>
                         <div class="row mt-3 align-items-center">
                             <label for="providerSelection" class="col-4 col-form-label" style="font-size: 1.1rem !important;">🏢 Provider</label>
                             <div class="col-8">
