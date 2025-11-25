@@ -67,6 +67,23 @@ PrepareFunctions = {
         });
     },
 
+    onAgentModeChange: function() {
+        let agent = "Single";
+        let agentMode = document.querySelector("input[name=agentMode]:checked").id;
+        if (agentMode == "singleAgent") {
+            document.getElementById("agentSelection").classList.add("d-none");
+        } else {
+            document.getElementById("agentSelection").classList.remove("d-none");
+            agent = document.querySelector("#agentSelection a.active").innerText;
+        }
+
+        let providerSelect = document.getElementById("providerSelection");
+        let modelSelect = document.getElementById("modelSelection");
+        providerSelect.value = PrepareFunctions.selectedLLM[agent].provider;
+        providerSelect.dispatchEvent(new Event('change'));
+        modelSelect.value = PrepareFunctions.selectedLLM[agent].model;
+    },
+
     onAgentChange: function(elem) {
         document.querySelectorAll("#agentSelection a").forEach((e) => {
             e.classList.remove("active");
@@ -82,7 +99,10 @@ PrepareFunctions = {
     },
 
     onProviderChange: function() {
-        let agent = document.querySelector("#agentSelection a.active").innerText;
+        let agent = "Single";
+        if (document.querySelector("input[name=agentMode]:checked").id == 'multiAgent') {
+            agent = document.querySelector("#agentSelection a.active").innerText;
+        }
 
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
@@ -101,7 +121,11 @@ PrepareFunctions = {
     },
 
     onModelChange: function() {
-        let agent = document.querySelector("#agentSelection a.active").innerText;
+        let agent = "Single";
+        if (document.querySelector("input[name=agentMode]:checked").id == 'multiAgent') {
+            agent = document.querySelector("#agentSelection a.active").innerText;
+        }
+
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
         PrepareFunctions.selectedLLM[agent].provider = providerSelect.value;
