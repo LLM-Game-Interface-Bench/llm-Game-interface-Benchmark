@@ -4,7 +4,7 @@ from typing import List
 
 from common.database import get_db
 from .service import EpisodeService
-from .schema import Episode, EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest
+from .schema import Episode, EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest, AutoBenchmarkRequest, AutoBenchmarkResponse
 from typing import Union
 
 router = APIRouter(prefix="/episodes", tags=["episodes"])
@@ -35,3 +35,9 @@ async def generate_episode_scripts(request: EpisodeGenerateScriptsRequest, db: S
     """프롬프트 리스트로 Episode 생성 (실행 결과 포함)"""
     episode_service = EpisodeService(db)
     return await episode_service.generate_scripts_from_prompts(request)
+
+@router.post("/auto", response_model=AutoBenchmarkResponse)
+async def auto_benchmark(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
+    """MAS 자동 벤치마킹 시스템"""
+    episode_service = EpisodeService(db)
+    return await episode_service.auto_benchmark(request)

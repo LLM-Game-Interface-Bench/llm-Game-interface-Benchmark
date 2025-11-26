@@ -9,7 +9,7 @@ from .mas_prompts import   get_prompt_for_plan,get_prompt_for_script,get_prompt_
 from .map_converter import MapConverter, format_map_for_llm
 import urllib3
 from common.config import TEST_SERVER_URLS
-from common.schemas.game_request import GameRequest, GameState, MapData
+from common.schemas.game_request import GameRequest, GameState, MapData, MasModelSpecificRequest
 from common.schemas.game_response import GameResponse
 
 # SSL 경고 비활성화
@@ -233,15 +233,15 @@ class LLMService:
             totalTokenCount=llm_response.usageMetadata.totalTokenCount,
         )
     
-    async def mas_generate(self, game_request: GameRequest) -> GameResponse:
-        """Multi Agent System - GameRequest를 직접 받아서 처리"""
+    async def mas_generate(self, game_request: MasModelSpecificRequest) -> GameResponse:
+        """Multi Agent System - MasModelSpecificRequest를 받아서 각 단계별로 다른 모델 사용"""
         import time
         from typing import TypedDict, List
         from langgraph.graph import StateGraph, END
         
         # State 정의
         class AgentState(TypedDict):
-            game_request: GameRequest
+            game_request: MasModelSpecificRequest
             current_plan: str
             validation_success: bool
             iteration: int
@@ -267,8 +267,8 @@ class LLMService:
             
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=message_content)],
-                model_id=state["game_request"].target_llm_model or "gemini-2.0-flash-lite",
-                provider=state["game_request"].target_llm_provider or "gemini-text",
+                model_id=state["game_request"].plan_model or "gemini-2.0-flash-lite",
+                provider=state["game_request"].plan_provider or "gemini-text",
             )
             
             start_time = time.time()
@@ -310,8 +310,8 @@ class LLMService:
             
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=message_content)],
-                model_id=state["game_request"].target_llm_model or "gemini-2.0-flash-lite",
-                provider=state["game_request"].target_llm_provider or "gemini-text",
+                model_id=state["game_request"].validation_model or "gemini-2.0-flash-lite",
+                provider=state["game_request"].validation_provider or "gemini-text",
             )
             
             start_time = time.time()
@@ -377,8 +377,8 @@ class LLMService:
             
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=message_content)],
-                model_id=state["game_request"].target_llm_model or "gemini-2.0-flash-lite",
-                provider=state["game_request"].target_llm_provider or "gemini-text",
+                model_id=state["game_request"].script_model or "gemini-2.0-flash-lite",
+                provider=state["game_request"].script_provider or "gemini-text",
             )
             
             start_time = time.time()
