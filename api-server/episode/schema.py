@@ -49,3 +49,17 @@ class EpisodeGenerateScriptsResponse(BaseModel):
     game_plans: List[GamePlan]
     total_generation_time: float
     game_context: str
+
+class AutoBenchmarkRequest(BaseModel):
+    user_prompts: List[str]
+    plan_models: List[str]
+    validation_models: List[str]
+    script_models: List[str]
+    execution_count: int = 1
+    map_index: int = 1
+
+class AutoBenchmarkResponse(BaseModel):
+    total_combinations: int
+    total_executions: int
+    completed_executions: int
+    status: str
