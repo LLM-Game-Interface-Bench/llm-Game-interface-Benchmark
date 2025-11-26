@@ -67,10 +67,13 @@ PrepareFunctions = {
         });
     },
 
+    IsSingleAgentMode: function() {
+        return (document.querySelector("input[name=agentMode]:checked").id == 'singleAgent');
+    },
+
     onAgentModeChange: function() {
         let agent = "Single";
-        let agentMode = document.querySelector("input[name=agentMode]:checked").id;
-        if (agentMode == "singleAgent") {
+        if (PrepareFunctions.IsSingleAgentMode()) {
             document.getElementById("agentSelection").classList.add("d-none");
         } else {
             document.getElementById("agentSelection").classList.remove("d-none");
@@ -100,7 +103,7 @@ PrepareFunctions = {
 
     onProviderChange: function() {
         let agent = "Single";
-        if (document.querySelector("input[name=agentMode]:checked").id == 'multiAgent') {
+        if (!PrepareFunctions.IsSingleAgentMode()) {
             agent = document.querySelector("#agentSelection a.active").innerText;
         }
 
@@ -122,7 +125,7 @@ PrepareFunctions = {
 
     onModelChange: function() {
         let agent = "Single";
-        if (document.querySelector("input[name=agentMode]:checked").id == 'multiAgent') {
+        if (!PrepareFunctions.IsSingleAgentMode()) {
             agent = document.querySelector("#agentSelection a.active").innerText;
         }
 
@@ -169,6 +172,7 @@ PrepareFunctions = {
         document.getElementById("turnTimeLabel").textContent = `${v}s`;
 
         document.getElementById("providerSelection").addEventListener('change', this.onProviderChange);
+        document.getElementById("modelSelection").addEventListener('change', this.onModelChange);
         document.getElementById("levelSelection").addEventListener('change', this.onLevelChange);
         document.getElementById("turnTimeRange").addEventListener('change', this.onTurnDurationChange);
         document.getElementById("resetLevelBtn").addEventListener('click', this.onResetLevel);
