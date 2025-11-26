@@ -454,6 +454,7 @@ class EpisodeService:
             )
             total_executions = total_combinations * request.execution_count
             completed_executions = 0
+            created_episode_ids = []
             
             print(f"[AUTO BENCHMARK] Starting with {total_combinations} combinations, {total_executions} total executions")
             
@@ -462,22 +463,25 @@ class EpisodeService:
             
             # 모든 조합 실행
             for user_prompt in request.user_prompts:
-                for plan_model in request.plan_models:
-                    for validation_model in request.validation_models:
-                        for script_model in request.script_models:
+                for plan_model, plan_provider in zip(request.plan_models, request.plan_providers):
+                    for validation_model, validation_provider in zip(request.validation_models, request.validation_providers):
+                        for script_model, script_provider in zip(request.script_models, request.script_providers):
                             for execution_num in range(request.execution_count):
                                 try:
                                     print(f"[AUTO BENCHMARK] Executing {completed_executions + 1}/{total_executions}")
                                     print(f"Prompt: {user_prompt[:50]}...")
-                                    print(f"Models - Plan: {plan_model}, Val: {validation_model}, Script: {script_model}")
+                                    print(f"Models - Plan: {plan_model}/{plan_provider}, Val: {validation_model}/{validation_provider}, Script: {script_model}/{script_provider}")
                                     
                                     # MasModelSpecificRequest 생성
                                     mas_request = MasModelSpecificRequest(
                                         user_prompt=user_prompt,
                                         game_state=game_state,
                                         plan_model=plan_model,
+                                        plan_provider=plan_provider,
                                         validation_model=validation_model,
-                                        script_model=script_model
+                                        validation_provider=validation_provider,
+                                        script_model=script_model,
+                                        script_provider=script_provider
                                     )
                                     
                                     # MAS 호출
@@ -520,8 +524,9 @@ class EpisodeService:
                                         self.db.add(episode)
                                         self.db.commit()
                                         self.db.refresh(episode)
+                                        created_episode_ids.append(episode.id)
                                         
-                                        print(f"Episode created successfully")
+                                        print(f"Episode created successfully with ID: {episode.id}")
                                     else:
                                         print(f"Script execution failed")
                                     
@@ -536,7 +541,8 @@ class EpisodeService:
                 total_combinations=total_combinations,
                 total_executions=total_executions,
                 completed_executions=completed_executions,
-                status="completed"
+                status="completed",
+                created_episode_ids=created_episode_ids
             )
             
         except Exception as e:
