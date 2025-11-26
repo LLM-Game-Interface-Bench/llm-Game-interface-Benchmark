@@ -99,10 +99,21 @@ async def generate_script(request: ScriptRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+
+# 현재 /llm/game-script와 기능적으로 동일하나 api 호출 편의성을 위해 분리
+# (기존에도 같은 기능을 헀었음. 다만 호출 방식이 GameRequest였음 - 오류 발생)
+
 @router.post("/mas-gen", response_model=GameResponse)
-async def mas_generate(request: PlanRequest):
-    """Multi Agent System 순차 실행 API"""
+async def mas_generate(request: MasModelSpecificRequest):
+    """게임 스크립트 생성 (MAS 사용)"""
     try:
+        # 게임 요청 검증
+        GameStateService.validate_game_request(request)
+
+        # GameRequest에 game_state가 있으므로 직접 사용
+        # MAS 실행 (plan → validate 루프 → script)
         return await llm_service.mas_generate(request)
+
     except Exception as e:
+        print(str(e))
         raise HTTPException(status_code=500, detail=str(e))
