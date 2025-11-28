@@ -7,7 +7,12 @@ class EpisodeBase(BaseModel):
     plan: Optional[str] = None
     token: Optional[int] = None
     generation_time: float
-    model: str
+
+    multi_agent_system: Optional[bool] = None
+    plan_model: Optional[str] = None
+    validation_model: Optional[str] = None
+    script_model: Optional[str] = None
+
     game_state: Dict[str, Any]
     scripts: str
     last_position: Optional[Dict[str, int]] = None
@@ -23,10 +28,12 @@ class EpisodeCreate(EpisodeBase):
     pass
 
 class Episode(EpisodeBase):
-    model_config = {"from_attributes": True}
-    
     id: int
+    created_at: datetime
+    class Config:
 
+
+        from_attributes = True
 class EpisodeGenerateResponse(BaseModel):
     generated_prompts: List[str]
 
@@ -51,14 +58,15 @@ class EpisodeGenerateScriptsResponse(BaseModel):
     total_generation_time: float
     game_context: str
 
+class ProviderModelPair(BaseModel):
+    provider: str
+    model: str
+
 class AutoBenchmarkRequest(BaseModel):
     user_prompts: List[str]
-    plan_models: List[str]
-    plan_providers: List[str]
-    validation_models: List[str]
-    validation_providers: List[str]
-    script_models: List[str]
-    script_providers: List[str]
+    predict_move: List[Union[dict,str]]
+    multi_agent_system: bool = True
+    provider_model_pairs: List[ProviderModelPair]
     execution_count: int = 1
     map_index: int = 1
 

@@ -22,7 +22,7 @@ class EpisodeService:
         self.db.refresh(db_episode)
         return db_episode
     
-    def get_episodes(self, skip: int = 0, limit: int = 100):
+    def get_episodes(self, skip: int = 0, limit: int = 10000):
         return self.db.query(Episode).offset(skip).limit(limit).all()
     
     def get_episode_by_id(self, episode_id: int):
@@ -121,7 +121,7 @@ class EpisodeService:
                 # 8001 포트로 스크립트 실행 요청
                 last_position = await self._execute_script(script_info['script'], request.map_index)
                 
-                scores_data = calculate_scores(script_info, game_state, last_position)
+                scores_data = calculate_scores(script_info, game_state, last_position, last_position)
 
                 if last_position is not None:
                     # Episode 생성 및 데이터베이스 저장
@@ -130,7 +130,10 @@ class EpisodeService:
                         plan=script_info['plan'],
                         token=script_info['token'],
                         generation_time=script_info['generation_time'],
-                        model=request.target_llm_model,
+                        multi_agent_system=False,
+                        plan_model=request.target_llm_model,
+                        validation_model=request.target_llm_model,
+                        script_model=request.target_llm_model,
                         game_state=game_state.model_dump(),
                         scripts=script_info['script'],
                         last_position=last_position,
@@ -168,7 +171,7 @@ class EpisodeService:
             raise HTTPException(status_code=500, detail=f"Episode 생성 실패 (Model: {request.target_llm_model}): {str(e)}")
             
 
-    async def _get_game_state(self, map_number) -> GameState:
+    async def _get_game_state(self, map_number: int = 1) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
         game_data = None
         async with httpx.AsyncClient(timeout=10.0) as client:
@@ -278,154 +281,173 @@ class EpisodeService:
         # 최대 10개까지만
         return lines[:10] if lines else ["Move to the goal"]
     
-    def export_episodes_to_csv(self, episodes: List[Union[Episode, None]], model_name: str):
-        """Export episodes to CSV file"""
+    def generate_csv_content(self) -> str:
+        """Generate CSV content as string for download"""
         import csv
-        import os
+        import io
         from datetime import datetime
         
         # Filter out None episodes
-        valid_episodes = [ep for ep in episodes if ep is not None]
+        valid_episodes = self.get_episodes(0, 10000)
         
         if not valid_episodes:
-            print("No valid episodes to export")
-            return
-        
-        # Create filename with timestamp
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"episode_results_{model_name}_{timestamp}.csv"
-        filepath = os.path.join(os.path.dirname(__file__), filename)
+            return ""
         
         # CSV headers
         headers = [
-            'id', 'user_prompt', 'plan','model', 'generation_time', 'token', 
+            'id', 'user_prompt', 'plan','mas','plan_model','validation_model','script_model', 'generation_time', 'token', 
             'last_position', 'success','distance','token_score','time_score', 'score', 'scripts'
         ]
         
-        try:
-            with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
-                writer = csv.writer(csvfile)
-                writer.writerow(headers)
-                
-                for episode in valid_episodes:
-                    row = [
-                        episode.id,
-                        episode.user_prompt,
-                        episode.plan,
-                        episode.model,
-                        episode.generation_time,
-                        episode.token,
-                        str(episode.last_position),
-                        episode.success,
-                        episode.distance_score,
-                        episode.token_score,
-                        episode.time_score,
-                        episode.score,
-                        episode.scripts[:100] + '...' if len(episode.scripts) > 100 else episode.scripts
-                    ]
-                    writer.writerow(row)
-            
-            print(f"CSV file exported successfully: {filepath}")
-            print(f"Exported {len(valid_episodes)} episodes")
-            
-        except Exception as e:
-            print(f"Error exporting CSV: {str(e)}")
+        # Create CSV in memory
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(headers)
+        
+        for episode in valid_episodes:
+            row = [
+                episode.id,
+                episode.user_prompt,
+                episode.plan,
+                getattr(episode, 'multi_agent_system', True),
+                getattr(episode, 'plan_model', ''),
+                getattr(episode, 'validation_model', ''),
+                getattr(episode, 'script_model', ''),
+                episode.generation_time,
+                episode.token,
+                str(episode.last_position),
+                episode.success,
+                episode.distance_score,
+                episode.token_score,
+                episode.time_score,
+                episode.score,
+                episode.scripts[:100] + '...' if episode.scripts and len(episode.scripts) > 100 else episode.scripts
+            ]
+            writer.writerow(row)
+        
+        return output.getvalue()
 
     async def auto_benchmark(self, request: AutoBenchmarkRequest) -> AutoBenchmarkResponse:
-        """MAS 자동 벤치마킹 시스템"""
+
         try:
-            # 총 조합 수 계산
-            total_combinations = (
-                len(request.user_prompts) * 
-                len(request.plan_models) * 
-                len(request.validation_models) * 
-                len(request.script_models)
-            )
-            total_executions = total_combinations * request.execution_count
+            # Define constrained model pairs
+            plan_validate_pairs = [
+                {"provider": "gemini-text", "model": "gemini-2.5-pro"},
+                {"provider": "aws-bedrock-text", "model": "us.anthropic.claude-sonnet-4-20250514-v1:0"},
+                {"provider": "azure-other-text", "model": "grok-3"}
+            ]
+            
+            script_pairs = [
+                {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"},
+                {"provider": "azure-openai-text", "model": "gpt-4o"}
+            ]
+            
+            # Convert to ProviderModelPair objects
+            from .schema import ProviderModelPair
+            plan_validate_objs = [ProviderModelPair(**pair) for pair in plan_validate_pairs]
+            script_objs = [ProviderModelPair(**pair) for pair in script_pairs]
+            
+            # Calculate total combinations: plan * validate * script
+            total_combinations = len(plan_validate_objs) * len(plan_validate_objs) * len(script_objs)
+            total_executions = len(request.user_prompts) * total_combinations * request.execution_count
             completed_executions = 0
             created_episode_ids = []
-            
-            print(f"[AUTO BENCHMARK] Starting with {total_combinations} combinations, {total_executions} total executions")
-            
+        
+            print(f"[AUTO BENCHMARK] Starting constrained benchmark")
+            print(f"[AUTO BENCHMARK] Prompts: {len(request.user_prompts)}")
+            print(f"[AUTO BENCHMARK] Plan/Validate pairs: {len(plan_validate_objs)}")
+            print(f"[AUTO BENCHMARK] Script pairs: {len(script_objs)}")
+            print(f"[AUTO BENCHMARK] Total combinations per prompt: {total_combinations}")
+            print(f"[AUTO BENCHMARK] Total executions: {total_executions}")
+        
             # 게임 상태 가져오기
             game_state = await self._get_game_state(request.map_index)
-            
-            # 모든 조합 실행
+        
+            # 제한된 조합 테스트
             for user_prompt in request.user_prompts:
-                for plan_model, plan_provider in zip(request.plan_models, request.plan_providers):
-                    for validation_model, validation_provider in zip(request.validation_models, request.validation_providers):
-                        for script_model, script_provider in zip(request.script_models, request.script_providers):
+                for plan_pair in plan_validate_objs:
+                    for validate_pair in plan_validate_objs:
+                        for script_pair in script_objs:
                             for execution_num in range(request.execution_count):
                                 try:
                                     print(f"[AUTO BENCHMARK] Executing {completed_executions + 1}/{total_executions}")
-                                    print(f"Prompt: {user_prompt[:50]}...")
-                                    print(f"Models - Plan: {plan_model}/{plan_provider}, Val: {validation_model}/{validation_provider}, Script: {script_model}/{script_provider}")
-                                    
-                                    # MasModelSpecificRequest 생성
+                                    print(f"Prompt: {user_prompt}")
+                                    print(f"Plan: {plan_pair.provider}/{plan_pair.model}")
+                                    print(f"Validate: {validate_pair.provider}/{validate_pair.model}")
+                                    print(f"Script: {script_pair.provider}/{script_pair.model}")
+
+                                    # MasModelSpecificRequest 생성 (각 노드별 provider-model 지정)
                                     mas_request = MasModelSpecificRequest(
                                         user_prompt=user_prompt,
                                         game_state=game_state,
-                                        plan_model=plan_model,
-                                        plan_provider=plan_provider,
-                                        validation_model=validation_model,
-                                        validation_provider=validation_provider,
-                                        script_model=script_model,
-                                        script_provider=script_provider
+                                        plan_provider=plan_pair.provider,
+                                        plan_model=plan_pair.model,
+                                        validation_provider=validate_pair.provider,
+                                        validation_model=validate_pair.model,
+                                        script_provider=script_pair.provider,
+                                        script_model=script_pair.model
                                     )
-                                    
+                                
                                     # MAS 호출
-                                    game_response = await self._call_mas_gen(mas_request)
-                                    
+                                    response = await self._call_mas_gen(mas_request)
+                                
                                     # 스크립트 실행
-                                    last_position = await self._execute_script(game_response.script, request.map_index)
-                                    
+                                    last_position = await self._execute_script(response.script, request.map_index)
+                                
                                     if last_position is not None:
                                         # 점수 계산을 위한 script_info 생성
                                         script_info = {
                                             'prompt': user_prompt,
-                                            'script': game_response.script,
-                                            'plan': game_response.plan,
-                                            'token': game_response.totalTokenCount,
-                                            'generation_time': game_response.process_time,
-                                            'player_pos': game_response.player_pos,
-                                            'goal_pos': game_response.goal_pos
+                                            'script': response.script,
+                                            'plan': response.plan,
+                                            'token': response.totalTokenCount,
+                                            'generation_time': response.process_time,
+                                            'player_pos': response.player_pos,
+                                            'goal_pos': response.goal_pos,
+                                            'fail_count': getattr(response, 'fail_count', 0)
                                         }
-                                        
-                                        scores_data = self.calculate_scores(script_info, game_state, last_position)
-                                        
+                                    
+                                        # Use first predict_move or last_position as fallback
+                                        predict = request.predict_move[0]
+                                        scores_data = calculate_scores(script_info, game_state, last_position, predict)
+                                    
                                         # Episode 생성 및 저장
                                         episode = Episode(
                                             user_prompt=user_prompt,
-                                            plan=game_response.plan,
-                                            token=game_response.totalTokenCount,
-                                            generation_time=game_response.process_time,
-                                            model=plan_model,  # Plan 모델을 target_llm_model로 저장
+                                            plan=response.plan,
+                                            token=response.totalTokenCount,
+                                            generation_time=response.process_time,
+                                            multi_agent_system=request.multi_agent_system,
+                                            plan_model=plan_pair.model,
+                                            validation_model=validate_pair.model,
+                                            script_model=script_pair.model,
                                             game_state=game_state.model_dump(),
-                                            scripts=game_response.script,
+                                            scripts=response.script,
                                             last_position=last_position,
                                             success=scores_data['success'],
                                             distance_score=scores_data['distance_score'],
                                             token_score=scores_data['token_score'],
                                             time_score=scores_data['time_score'],
                                             score=scores_data['score'],
+                                            fail_count=script_info['fail_count'],
                                             map_index=request.map_index
                                         )
                                         self.db.add(episode)
                                         self.db.commit()
                                         self.db.refresh(episode)
                                         created_episode_ids.append(episode.id)
-                                        
+                                    
                                         print(f"Episode created successfully with ID: {episode.id}")
                                     else:
                                         print(f"Script execution failed")
-                                    
+                                
                                     completed_executions += 1
-                                    
+                                
                                 except Exception as e:
                                     print(f"[ERROR] Execution failed: {str(e)}")
                                     completed_executions += 1
                                     continue
-            
+        
             return AutoBenchmarkResponse(
                 total_combinations=total_combinations,
                 total_executions=total_executions,
@@ -433,11 +455,11 @@ class EpisodeService:
                 status="completed",
                 created_episode_ids=created_episode_ids
             )
-            
+        
         except Exception as e:
             print(f"[CRITICAL ERROR] Auto benchmark failed: {str(e)}")
             raise HTTPException(status_code=500, detail=f"자동 벤치마킹 실패: {str(e)}")
-    
+
     async def _call_mas_gen(self, mas_request: MasModelSpecificRequest) -> GameResponse:
         """MAS 생성 API 호출"""
         try:
@@ -452,4 +474,5 @@ class EpisodeService:
                 return GameResponse(**response_data)
         except Exception as e:
             raise Exception(f"MAS API 호출 실패: {str(e)}")
+
 

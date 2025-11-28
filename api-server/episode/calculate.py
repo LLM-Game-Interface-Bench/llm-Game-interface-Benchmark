@@ -110,7 +110,7 @@ def _compare_move_sequences(optimal_moves: list, actual_moves: list) -> dict:
         'actual_length': len(actual_moves)
     }
 
-def calculate_scores(script_info: dict, game_state: GameState, last_position: dict) -> dict:
+def calculate_scores(script_info: dict, game_state: GameState, last_position: dict, predict: Union[dict, str]) -> dict:
     """Calculate comprehensive score using A* algorithm for optimal path comparison"""
 
     goal_pos = script_info['goal_pos']
@@ -120,8 +120,21 @@ def calculate_scores(script_info: dict, game_state: GameState, last_position: di
     start_tuple = (init_pos[0], init_pos[1]) if isinstance(init_pos, (list, tuple)) else (init_pos['x'], init_pos['y'])
     goal_tuple = (goal_pos[0], goal_pos[1]) if isinstance(goal_pos, (list, tuple)) else (goal_pos['x'], goal_pos['y'])
     last_tuple = tuple(last_position.values())
-    # Goal achievement score
-    goal_score = 1.0 if (last_position['x'], last_position['y']) == goal_tuple else 0.0
+    
+    # Handle predict parameter
+    if isinstance(predict, dict):
+        # For dict: measure manhattan distance between last_position and predict
+        predict_tuple = (predict['x'], predict['y'])
+        manhattan_dist = abs(last_tuple[0] - predict_tuple[0]) + abs(last_tuple[1] - predict_tuple[1])
+        max_dist = len(game_state.map.data[0]) + len(game_state.map.data[0][0])
+        predict_score = max(0, 1.0 - (manhattan_dist / max_dist))
+    else:
+        # For string: compare script similarity
+        script_content = script_info.get('script', '')
+        script_moves = _parse_script_moves(script_content)
+        predict_moves = _parse_script_moves(predict)
+        comparison = _compare_move_sequences(script_moves, predict_moves)
+        predict_score = comparison['similarity']
     
     # Get actual game map from game_state
     game_map = game_state.map.data[0]  # Use first layer of the map
@@ -137,7 +150,6 @@ def calculate_scores(script_info: dict, game_state: GameState, last_position: di
     # Compare move sequences
     move_comparison = _compare_move_sequences(optimal_move_sequence, actual_move_sequence)
     
-
     # Distance efficiency score (compare actual vs optimal moves)
     distance_score = move_comparison['similarity']
     
@@ -149,14 +161,14 @@ def calculate_scores(script_info: dict, game_state: GameState, last_position: di
     
     # Weighted final score
     final_score = (
-        goal_score * 0.4 +
+        predict_score * 0.4 +
         distance_score * 0.25 +
         token_efficiency * 0.2 +
         time_efficiency * 0.15
     )
     
     return {
-        'success': goal_score,
+        'success': predict_score,
         'distance_score': distance_score,
         'token_score': token_efficiency,
         'time_score': time_efficiency,
