@@ -264,6 +264,13 @@ class LLMService:
             message_content += format_map_for_llm(state["game_request"].game_state, True)
             message_content += f"\n## USER REQUEST\n{state['game_request'].user_prompt}"
             
+            # DEBUG: Plan 입력 로깅
+            print(f"\n[DEBUG] Plan Agent 입력:")
+            print(f"Model: {state['game_request'].plan_model or 'gemini-2.0-flash-lite'}")
+            print(f"Provider: {state['game_request'].plan_provider or 'gemini-text'}")
+            print(f"User Prompt: {state['game_request'].user_prompt[:100]}...")
+            print(f"Message Length: {len(message_content)} characters")
+            
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=message_content)],
                 model_id=state["game_request"].plan_model or "gemini-2.0-flash-lite",
@@ -285,6 +292,12 @@ class LLMService:
             except:
                 final_plan = llm_response.response
             
+            # DEBUG: Plan 출력 로깅
+            print(f"\n[DEBUG] Plan Agent 출력:")
+            print(f"Generated Plan: {final_plan[:200]}...")
+            print(f"Process Time: {process_time:.2f}초")
+            print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
+            
             print(f"[Plan Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
             
             state["current_plan"] = final_plan
@@ -304,6 +317,13 @@ class LLMService:
             message_content += f"## CURRENT GAME STATE\n"
             message_content += format_map_for_llm(state["game_request"].game_state, True)
             message_content += f"\n## PLAN TO VALIDATE\n{state['current_plan']}"
+            
+            # DEBUG: Validation 입력 로깅
+            print(f"\n[DEBUG] Validation Agent 입력:")
+            print(f"Model: {state['game_request'].validation_model or 'gemini-2.0-flash-lite'}")
+            print(f"Provider: {state['game_request'].validation_provider or 'gemini-text'}")
+            print(f"Plan to Validate: {state['current_plan'][:150]}...")
+            print(f"Iteration: {state['iteration'] + 1}/{state['max_iterations']}")
             
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=message_content)],
@@ -329,6 +349,13 @@ class LLMService:
                 response_data = None
                 validation = False
                 alternative_plan = None
+            
+            # DEBUG: Validation 출력 로깅
+            print(f"\n[DEBUG] Validation Agent 출력:")
+            print(f"Validation Result: {validation}")
+            print(f"Alternative Plan: {alternative_plan[:100] + '...' if alternative_plan else 'None'}")
+            print(f"Process Time: {process_time:.2f}초")
+            print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
             
             print(f"[Plan Validation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
             
@@ -371,6 +398,12 @@ class LLMService:
             message_content += format_map_for_llm(state["game_request"].game_state, True)
             message_content += f"\n## PLAN TO EXECUTE\n{state['current_plan']}"
             
+            # DEBUG: Script 입력 로깅
+            print(f"\n[DEBUG] Script Agent 입력:")
+            print(f"Model: {state['game_request'].script_model or 'gemini-2.0-flash-lite'}")
+            print(f"Provider: {state['game_request'].script_provider or 'gemini-text'}")
+            print(f"Plan to Execute: {state['current_plan'][:150]}...")
+            
             llm_request = LLMRequest(
                 messages=[LLMMessage(role="user", content=message_content)],
                 model_id=state["game_request"].script_model or "gemini-2.0-flash-lite",
@@ -391,6 +424,12 @@ class LLMService:
                 final_script = response_data.get("script")
             except:
                 final_script = "스크립트 생성 실패"
+            
+            # DEBUG: Script 출력 로깅
+            print(f"\n[DEBUG] Script Agent 출력:")
+            print(f"Generated Script: {final_script}")
+            print(f"Process Time: {process_time:.2f}초")
+            print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
             
             print(f"[Script Generation] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
             
@@ -550,8 +589,16 @@ class LLMService:
         import json
         from common.services.game_state_service import GameStateService
         
+        print("\n[SINGLE AGENT] 시작...")
+        
         # 게임 요청 검증
         GameStateService.validate_game_request(request)
+        
+        # DEBUG: Single Agent 입력 로깅
+        print(f"\n[DEBUG] Single Agent 입력:")
+        print(f"Model: {request.target_llm_model or 'gemini-2.0-flash-lite'}")
+        print(f"Provider: {request.target_llm_provider or 'gemini-text'}")
+        print(f"User Prompt: {request.user_prompt[:100]}...")
         
         # 체계적인 프롬프트 구성
         message_content = get_system_prompt() + "\n\n"
@@ -581,16 +628,13 @@ Map Encoding:
         # 사용자 요청 추가
         message_content += f"\n## USER REQUEST\n{request.user_prompt}"
         
+        print(f"Message Length: {len(message_content)} characters")
+        
         llm_request = LLMRequest(
             messages=[LLMMessage(role="user", content=message_content)],
             model_id=request.target_llm_model or "gemini-2.0-flash-lite",
             provider=request.target_llm_provider or "gemini-text",
         )
-        
-        # LLM 호출 전 요청 데이터 로깅
-        print("=== SAM API로 전송되는 데이터 ===")
-        print(f"요청 데이터: {json.dumps(llm_request.model_dump(), indent=2, ensure_ascii=False)}")
-        print("=" * 50)
         
         start_time = time.time()
         llm_response = await self.generate_text(llm_request)
@@ -611,6 +655,13 @@ Map Encoding:
             final_script = llm_response.response
             final_plan = ""
         
+        # DEBUG: Single Agent 출력 로깅
+        print(f"\n[DEBUG] Single Agent 출력:")
+        print(f"Generated Script: {final_script}")
+        print(f"Generated Plan: {final_plan[:100]}...")
+        print(f"Process Time: {process_time:.2f}초")
+        print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
+        
         # player_pos와 goal_pos 추출
         player_pos = None
         goal_pos = None
@@ -619,6 +670,8 @@ Map Encoding:
                 player_pos = (row.index(2), row_idx)  # (x, y) 순서
             if 3 in row:
                 goal_pos = (row.index(3), row_idx)  # (x, y) 순서
+        
+        print(f"\n[SINGLE AGENT] 완료 - 시간: {process_time:.2f}초, 토큰: {llm_response.usageMetadata.totalTokenCount}개")
         
         return GameResponse(
             process_llm_model=llm_response.model_id,
