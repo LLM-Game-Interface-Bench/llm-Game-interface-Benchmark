@@ -334,9 +334,14 @@ class EpisodeService:
                         for script_model, script_provider in zip(request.script_models, request.script_providers):
                             for execution_num in range(request.execution_count):
                                 try:
-                                    print(f"[AUTO BENCHMARK] Executing {completed_executions + 1}/{total_executions}")
+                                    progress_percent = round((completed_executions / total_executions) * 100, 1)
+                                    filled = int(progress_percent / 2)  # 50 chars max
+                                    bar = '█' * filled + '░' * (50 - filled)
+                                    print(f"\n{'='*60}")
+                                    print(f"[MAS BENCHMARK] [{bar}] {progress_percent}% ({completed_executions + 1}/{total_executions})")
                                     print(f"Prompt: {user_prompt[:50]}...")
                                     print(f"Models - Plan: {plan_model}/{plan_provider}, Val: {validation_model}/{validation_provider}, Script: {script_model}/{script_provider}")
+                                    print(f"{'='*60}")
                                     
                                     # MasModelSpecificRequest 생성
                                     mas_request = MasModelSpecificRequest(
@@ -395,14 +400,18 @@ class EpisodeService:
                                         self.db.refresh(episode)
                                         created_episode_ids.append(episode.id)
                                         
-                                        print(f"Episode created successfully with ID: {episode.id}")
+                                        success_rate = len([ep for ep in created_episode_ids]) / (completed_executions + 1) * 100
+                                        print(f"✅ Episode created successfully with ID: {episode.id}")
+                                        print(f"📊 Success Rate: {success_rate:.1f}% ({len(created_episode_ids)}/{completed_executions + 1})")
                                     else:
-                                        print(f"Script execution failed")
+                                        print(f"❌ Script execution failed")
                                     
                                     completed_executions += 1
+                                    remaining = total_executions - completed_executions
+                                    print(f"⏳ Remaining: {remaining} executions")
                                     
                                 except Exception as e:
-                                    print(f"[ERROR] Execution failed: {str(e)}")
+                                    print(f"❌ [ERROR] Execution failed: {str(e)}")
                                     completed_executions += 1
                                     continue
             
@@ -437,9 +446,14 @@ class EpisodeService:
                 for plan_model, plan_provider in zip(request.plan_models, request.plan_providers):
                     for execution_num in range(request.execution_count):
                         try:
-                            print(f"[SINGLE BENCHMARK] Executing {completed_executions + 1}/{total_executions}")
+                            progress_percent = round((completed_executions / total_executions) * 100, 1)
+                            filled = int(progress_percent / 2)  # 50 chars max
+                            bar = '█' * filled + '░' * (50 - filled)
+                            print(f"\n{'='*60}")
+                            print(f"[SINGLE BENCHMARK] [{bar}] {progress_percent}% ({completed_executions + 1}/{total_executions})")
                             print(f"Prompt: {user_prompt[:50]}...")
                             print(f"Model: {plan_model}/{plan_provider}")
+                            print(f"{'='*60}")
                             
                             # GameRequest 생성 (싱글 에이전트용)
                             game_request = GameRequest(
@@ -494,14 +508,18 @@ class EpisodeService:
                                 self.db.refresh(episode)
                                 created_episode_ids.append(episode.id)
                                 
-                                print(f"Episode created successfully with ID: {episode.id}")
+                                success_rate = len([ep for ep in created_episode_ids]) / (completed_executions + 1) * 100
+                                print(f"✅ Episode created successfully with ID: {episode.id}")
+                                print(f"📊 Success Rate: {success_rate:.1f}% ({len(created_episode_ids)}/{completed_executions + 1})")
                             else:
-                                print(f"Script execution failed")
+                                print(f"❌ Script execution failed")
                             
                             completed_executions += 1
+                            remaining = total_executions - completed_executions
+                            print(f"⏳ Remaining: {remaining} executions")
                             
                         except Exception as e:
-                            print(f"[ERROR] Execution failed: {str(e)}")
+                            print(f"❌ [ERROR] Execution failed: {str(e)}")
                             completed_executions += 1
                             continue
             
