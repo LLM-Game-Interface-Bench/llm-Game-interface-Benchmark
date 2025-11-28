@@ -8,7 +8,12 @@ class Episode(BaseEntity):
     plan = Column(String)
     token = Column(Integer)
     generation_time = Column(Float)
-    model = Column(String)
+
+    multi_agent_system = Column(Boolean)
+    plan_model = Column(String)
+    validation_model = Column(String)
+    script_model = Column(String)
+    
     game_state = Column(JSON)
     scripts = Column(String)
     last_position = Column(JSON)  # {"x"= int, "y"= int} 형태로 저장
@@ -17,4 +22,5 @@ class Episode(BaseEntity):
     token_score= Column(Float)
     time_score= Column(Float)
     score= Column(Float)
+    fail_count = Column(Integer)
     map_index = Column(Integer)
