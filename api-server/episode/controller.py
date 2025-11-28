@@ -24,14 +24,15 @@ def read_episode(episode_id: int, db: Session = Depends(get_db)):
     return episode_service.get_episode_by_id(episode_id)
 
 
-@router.post("/auto", response_model=AutoBenchmarkResponse)
-async def auto_benchmark(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
+@router.post("/auto/mas", response_model=AutoBenchmarkResponse)
+async def auto_benchmark_mas(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
     """MAS 자동 벤치마킹 시스템 (멀티에이전트)"""
     episode_service = EpisodeService(db)
     return await episode_service.auto_benchmark_mas(request)
 
 
-@router.post("/single")
-async def single_agent_benchmark(request: dict, db: Session = Depends(get_db)):
-    """싱글 에이전트 벤치마킹 시스템 (미구현)"""
-    return {"error": "Single agent system not implemented yet"}
+@router.post("/auto/single", response_model=AutoBenchmarkResponse)
+async def auto_benchmark_single(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
+    """싱글 에이전트 벤치마킹 시스템"""
+    episode_service = EpisodeService(db)
+    return await episode_service.auto_benchmark_single(request)
