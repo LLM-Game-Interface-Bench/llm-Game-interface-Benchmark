@@ -300,7 +300,7 @@ class LLMService:
             
             # DEBUG: Plan 출력 로깅
             print(f"\n[DEBUG] Plan Agent 출력:")
-            print(f"Generated Plan: {final_plan[:200]}...")
+            print(f"Generated Plan: {final_plan}")
             print(f"Process Time: {process_time:.2f}초")
             print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
             
@@ -334,7 +334,7 @@ class LLMService:
             print(f"\n[DEBUG] Validation Agent 입력:")
             print(f"Model: {state['game_request'].validation_model or 'gemini-2.0-flash-lite'}")
             print(f"Provider: {state['game_request'].validation_provider or 'gemini-text'}")
-            print(f"Plan to Validate: {state['current_plan'][:150]}...")
+            print(f"Plan to Validate: {state['current_plan']}")
             print(f"Iteration: {state['iteration'] + 1}/{state['max_iterations']}")
             
             # DEBUG: Validation 전체 프롬프트 로깅
@@ -371,7 +371,7 @@ class LLMService:
             # DEBUG: Validation 출력 로깅
             print(f"\n[DEBUG] Validation Agent 출력:")
             print(f"Validation Result: {validation}")
-            print(f"Alternative Plan: {alternative_plan[:100] + '...' if alternative_plan else 'None'}")
+            print(f"Alternative Plan: {alternative_plan if alternative_plan else 'None'}")
             print(f"Process Time: {process_time:.2f}초")
             print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
             
@@ -426,7 +426,7 @@ class LLMService:
             print(f"\n[DEBUG] Script Agent 입력:")
             print(f"Model: {state['game_request'].script_model or 'gemini-2.0-flash-lite'}")
             print(f"Provider: {state['game_request'].script_provider or 'gemini-text'}")
-            print(f"Plan to Execute: {state['current_plan'][:150]}...")
+            print(f"Plan to Execute: {state['current_plan']}")
             
             # DEBUG: Script 전체 프롬프트 로깅
             print(f"\n[DEBUG] Script Agent 전체 프롬프트:")
@@ -700,7 +700,7 @@ Map Encoding:
         # DEBUG: Single Agent 출력 로깅
         print(f"\n[DEBUG] Single Agent 출력:")
         print(f"Generated Script: {final_script}")
-        print(f"Generated Plan: {final_plan[:100]}...")
+        print(f"Generated Plan: {final_plan}")
         print(f"Process Time: {process_time:.2f}초")
         print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
         
