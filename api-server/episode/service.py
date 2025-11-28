@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from .entity import Episode
-from .schema import AutoBenchmarkRequest, AutoBenchmarkResponse
+from .schema import EpisodeCreate, AutoBenchmarkRequest, AutoBenchmarkResponse
 from common.config import TEST_SERVER_URLS
 from common.schemas.game_request import GameRequest, GameState, MapData, MasModelSpecificRequest
 from common.schemas.game_response import GameResponse
@@ -14,7 +14,7 @@ class EpisodeService:
     def __init__(self, db: Session):
         self.db = db
     
-    def create_episode(self, episode: Episode):
+    def create_episode(self, episode: EpisodeCreate):
         db_episode = Episode(**episode.model_dump())
         self.db.add(db_episode)
         self.db.commit()
@@ -307,7 +307,7 @@ class EpisodeService:
         except Exception as e:
             print(f"Error exporting CSV: {str(e)}")
 
-    async def auto_benchmark(self, request: AutoBenchmarkRequest) -> AutoBenchmarkResponse:
+    async def auto_benchmark_mas(self, request: AutoBenchmarkRequest) -> AutoBenchmarkResponse:
         """MAS 자동 벤치마킹 시스템"""
         try:
             # 총 조합 수 계산
@@ -320,6 +320,9 @@ class EpisodeService:
             total_executions = total_combinations * request.execution_count
             completed_executions = 0
             created_episode_ids = []
+
+            # 멀티 에이전트를 사용한 Episode 임을 명시
+            request.multi_agent_system = True
             
             print(f"[AUTO BENCHMARK] Starting with {total_combinations} combinations, {total_executions} total executions")
             
@@ -375,7 +378,10 @@ class EpisodeService:
                                             plan=game_response.plan,
                                             token=game_response.totalTokenCount,
                                             generation_time=game_response.process_time,
-                                            model=plan_model,  # Plan 모델을 target_llm_model로 저장
+                                            multi_agent_system=request.multi_agent_system,
+                                            plan_model=plan_model,
+                                            validation_model=validation_model,
+                                            script_model=script_model,
                                             game_state=game_state.model_dump(),
                                             scripts=game_response.script,
                                             last_position=last_position,
