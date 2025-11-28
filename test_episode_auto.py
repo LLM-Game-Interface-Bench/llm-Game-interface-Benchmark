@@ -3,7 +3,8 @@ import httpx
 
 async def test_episode_auto():
     """Test episode/auto API with 4 prompts and random provider-model pairs"""
-    
+
+    #URL need to be changed
     base_url = "http://localhost:8000"
     
     # Test prompts
@@ -36,7 +37,7 @@ async def test_episode_auto():
         except ValueError:
             print("Please enter a valid integer.")
             
-    print(f"\nTesting episode/auto API with map {map_index}...")
+    print(f"\nTesting episode/auto API with map 1...")
     print(f"Prompts: {test_prompts}")
     print(f"Available provider-model pairs: {len(provider_model_pairs)}")
     print(f"Total combinations per prompt: {len(provider_model_pairs) ** 3}")
