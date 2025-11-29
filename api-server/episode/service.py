@@ -104,30 +104,39 @@ class EpisodeService:
 
     async def _execute_script(self, script: str, map_index: int) -> Optional[dict]:
         """스크립트를 8001 포트로 전송하여 실행 결과 받기"""
+        print(f"[DEBUG] Executing script on map {map_index}: {script[:100]}...")
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 for url in TEST_SERVER_URLS:
                     try:
+                        print(f"[DEBUG] Trying URL: {url}/simulate")
                         response = await client.post(
                             f"{url}/simulate",
                             json={"script": script, "map_index": map_index},
                             headers={"Content-Type": "application/json"}
                         )
+                        print(f"[DEBUG] Response status: {response.status_code}")
                         response.raise_for_status()
                         result = response.json()
+                        print(f"[DEBUG] Response result: {result}")
                         
                         # {"x": int, "y": int} 형태 검증
                         if isinstance(result, dict) and "x" in result and "y" in result:
+                            print(f"[DEBUG] Valid position result: {result}")
                             return result
                         else:
+                            print(f"[DEBUG] Invalid result format: {result}")
                             return None
                             
-                    except Exception:
+                    except Exception as e:
+                        print(f"[DEBUG] Failed to execute script on {url}: {str(e)}")
                         continue
                         
+                print(f"[DEBUG] All URLs failed for script execution")
                 return None  # 모든 URL 시도 실패
                 
-        except Exception:
+        except Exception as e:
+            print(f"[DEBUG] Script execution error: {str(e)}")
             return None
 
     def _parse_prompts_from_script(self, script: str) -> List[str]:
@@ -200,34 +209,23 @@ class EpisodeService:
             total_executions = total_combinations * request.execution_count
             completed_executions = 0
             created_episode_ids = []
-
             
-            # Convert to ProviderModelPair objects
-            from .schema import ProviderModelPair
-            plan_validate_objs = [ProviderModelPair(**pair) for pair in plan_validate_pairs]
-            script_objs = [ProviderModelPair(**pair) for pair in script_pairs]
-            
-            # Calculate total combinations: plan * validate * script
-            total_combinations = len(plan_validate_objs) * len(plan_validate_objs) * len(script_objs)
-            total_executions = len(request.user_prompts) * total_combinations * request.execution_count
-            completed_executions = 0
-            created_episode_ids = []
-        
-            print(f"[AUTO BENCHMARK] Starting constrained benchmark")
+            print(f"[AUTO BENCHMARK] Starting MAS benchmark")
             print(f"[AUTO BENCHMARK] Prompts: {len(request.user_prompts)}")
-            print(f"[AUTO BENCHMARK] Plan/Validate pairs: {len(plan_validate_objs)}")
-            print(f"[AUTO BENCHMARK] Script pairs: {len(script_objs)}")
-            print(f"[AUTO BENCHMARK] Total combinations per prompt: {total_combinations}")
+            print(f"[AUTO BENCHMARK] Plan models: {len(request.plan_models)}")
+            print(f"[AUTO BENCHMARK] Validation models: {len(request.validation_models)}")
+            print(f"[AUTO BENCHMARK] Script models: {len(request.script_models)}")
+            print(f"[AUTO BENCHMARK] Total combinations: {total_combinations}")
             print(f"[AUTO BENCHMARK] Total executions: {total_executions}")
         
             # 게임 상태 가져오기
             game_state = await self._get_game_state(request.map_index)
         
-            # 제한된 조합 테스트
+            # 모든 조합 테스트
             for user_prompt in request.user_prompts:
-                for plan_pair in plan_validate_objs:
-                    for validate_pair in plan_validate_objs:
-                        for script_pair in script_objs:
+                for plan_idx, (plan_model, plan_provider) in enumerate(zip(request.plan_models, request.plan_providers)):
+                    for val_idx, (validation_model, validation_provider) in enumerate(zip(request.validation_models, request.validation_providers)):
+                        for script_idx, (script_model, script_provider) in enumerate(zip(request.script_models, request.script_providers)):
                             for execution_num in range(request.execution_count):
                                 try:
                                     progress_percent = round((completed_executions / total_executions) * 100, 1)
@@ -240,24 +238,30 @@ class EpisodeService:
                                     print(f"{'='*60}")
                                     
                                     # MasModelSpecificRequest 생성
+                                    print(f"[DEBUG] Creating MAS request...")
                                     mas_request = MasModelSpecificRequest(
                                         user_prompt=user_prompt,
                                         game_state=game_state,
-                                        plan_provider=plan_pair.provider,
-                                        plan_model=plan_pair.model,
-                                        validation_provider=validate_pair.provider,
-                                        validation_model=validate_pair.model,
-                                        script_provider=script_pair.provider,
-                                        script_model=script_pair.model
+                                        plan_provider=plan_provider,
+                                        plan_model=plan_model,
+                                        validation_provider=validation_provider,
+                                        validation_model=validation_model,
+                                        script_provider=script_provider,
+                                        script_model=script_model
                                     )
                                 
                                     # MAS 호출
+                                    print(f"[DEBUG] Calling MAS API...")
                                     response = await self._call_mas_gen(mas_request)
+                                    print(f"[DEBUG] MAS API response received: plan={response.plan[:50]}..., script={response.script[:50]}...")
                                 
                                     # 스크립트 실행
+                                    print(f"[DEBUG] Executing script...")
                                     last_position = await self._execute_script(response.script, request.map_index)
+                                    print(f"[DEBUG] Script execution result: {last_position}")
                                 
                                     if last_position is not None:
+                                        print(f"[DEBUG] Creating episode...")
                                         # 점수 계산을 위한 script_info 생성
                                         script_info = {
                                             'prompt': user_prompt,
@@ -270,16 +274,17 @@ class EpisodeService:
                                             'fail_count': getattr(response, 'fail_count', 0)
                                         }
                                     
-                                        # Use first predict_move or last_position as fallback
-                                        predict = request.predict_move[0]
+                                        # Use default predict position
+                                        predict = {"x": 4, "y": 4}
                                         scores_data = calculate_scores(script_info, game_state, last_position, predict)
+                                        print(f"[DEBUG] Scores calculated: {scores_data}")
                                     
                                         # Episode 생성 및 저장
                                         episode = Episode(
                                             user_prompt=user_prompt,
-                                            plan=game_response.plan,
-                                            token=game_response.totalTokenCount,
-                                            generation_time=game_response.process_time,
+                                            plan=response.plan,
+                                            token=response.totalTokenCount,
+                                            generation_time=response.process_time,
                                             multi_agent_system=True,
                                             plan_model=plan_model,
                                             validation_model=validation_model,
@@ -304,7 +309,7 @@ class EpisodeService:
                                         print(f"✅ Episode created successfully with ID: {episode.id}")
                                         print(f"📊 Success Rate: {success_rate:.1f}% ({len(created_episode_ids)}/{completed_executions + 1})")
                                     else:
-                                        print(f"❌ Script execution failed")
+                                        print(f"❌ Script execution failed - last_position is None")
                                     
                                     completed_executions += 1
                                     remaining = total_executions - completed_executions
@@ -312,6 +317,8 @@ class EpisodeService:
                                     
                                 except Exception as e:
                                     print(f"❌ [ERROR] Execution failed: {str(e)}")
+                                    import traceback
+                                    print(f"❌ [ERROR] Traceback: {traceback.format_exc()}")
                                     completed_executions += 1
                                     continue
         
