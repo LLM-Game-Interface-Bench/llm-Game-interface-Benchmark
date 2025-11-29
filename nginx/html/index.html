@@ -50,7 +50,7 @@
             left: -100% !important;
             width: 100% !important;
             height: 100% !important;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent) !important;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent) !important;
             transition: left 0.5s !important;
         }
 
@@ -75,8 +75,13 @@
         }
 
         @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
 
         #unity-canvas {
@@ -148,11 +153,11 @@
         select {
             border-radius: 15px !important;
         }
-        
+
         select:focus {
             border-radius: 15px !important;
         }
-        
+
         /* 브라우저별 드롭다운 스타일링 */
         select option {
             border-radius: 8px !important;
@@ -165,12 +170,14 @@
             font-size: 0.95rem !important;
             text-align: center !important;
         }
+
         .form-label {
             color: #667eea !important;
             font-weight: 600 !important;
             font-size: 1rem !important;
             text-align: center !important;
         }
+
         .form-control {
             background: #1a1d29 !important;
             border: 2px solid #667eea !important;
@@ -179,6 +186,7 @@
             padding: 0.6rem 1rem !important;
             font-weight: 500 !important;
         }
+
         .form-control:focus {
             border-color: #764ba2 !important;
             box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25) !important;
@@ -186,6 +194,7 @@
             color: #e2e8f0 !important;
             transform: scale(1.02) !important;
         }
+
         .form-control::placeholder {
             color: #64748b !important;
             opacity: 0.7 !important;
@@ -276,7 +285,7 @@
             box-shadow: 0 15px 35px rgba(59, 74, 160, 0.6) !important;
         }
 
-        .btn-check:checked + .btn-outline-secondary {
+        .btn-check:checked+.btn-outline-secondary {
             background: linear-gradient(135deg, #5a6fdd 0%, #6a4c93 100%) !important;
             border-color: #7c3aed !important;
             color: #ffffff !important;
@@ -312,7 +321,7 @@
             left: -100% !important;
             width: 100% !important;
             height: 100% !important;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent) !important;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent) !important;
             transition: left 0.6s !important;
         }
 
@@ -345,11 +354,11 @@
             transition: all 0.1s !important;
         }
 
-        .btn-check:checked + .btn-outline-primary {
+        .btn-check:checked+.btn-outline-primary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
             border-color: #8b5cf6 !important;
             color: #ffffff !important;
-            box-shadow: 0 0 20px rgba(102, 126, 234, 0.7), inset 0 1px 0 rgba(255,255,255,0.2) !important;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
             transform: scale(1.02) !important;
         }
 
@@ -409,58 +418,276 @@
             padding: 0.4rem 0.8rem !important;
             box-shadow: 0 3px 8px rgba(118, 75, 162, 0.4) !important;
         }
+
+        /* Agent Tabs Styling */
+        .agent-selection-wrapper {
+            max-height: 0 !important;
+            overflow: hidden !important;
+            opacity: 0 !important;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            transform: translateY(-10px) !important;
+        }
+
+        .agent-selection-wrapper.show {
+            max-height: 120px !important;
+            opacity: 1 !important;
+            transform: translateY(0) !important;
+        }
+
+        .agent-tabs-container {
+            display: flex !important;
+            gap: 0.3rem !important;
+            justify-content: stretch !important;
+            width: 100% !important;
+            padding: 0.5rem 0.2rem !important;
+            overflow: hidden !important;
+        }
+
+        .agent-tab {
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 2px solid rgba(102, 126, 234, 0.3) !important;
+            border-radius: 12px !important;
+            padding: 0.8rem 0.4rem !important;
+            cursor: pointer !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            text-align: center !important;
+            flex: 1 !important;
+            position: relative !important;
+            overflow: hidden !important;
+            backdrop-filter: blur(5px) !important;
+        }
+
+        .agent-tab::before {
+            content: '' !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: -100% !important;
+            width: 100% !important;
+            height: 100% !important;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent) !important;
+            transition: left 0.6s !important;
+        }
+
+        .agent-tab:hover {
+            border-color: #667eea !important;
+            transform: translateY(-2px) scale(1.02) !important;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4) !important;
+        }
+
+        .agent-tab:hover::before {
+            left: 100% !important;
+        }
+
+        .agent-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            border-color: #667eea !important;
+            color: #ffffff !important;
+            transform: scale(1.02) !important;
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6) !important;
+        }
+
+        .agent-tab.active::before {
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent) !important;
+        }
+
+        .agent-tab-icon {
+            font-size: 1.8rem !important;
+            margin-bottom: 0.3rem !important;
+            display: block !important;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)) !important;
+        }
+
+        .agent-tab.active .agent-tab-icon {
+            filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.3)) !important;
+        }
+
+        .agent-tab-label {
+            font-weight: 700 !important;
+            font-size: 0.9rem !important;
+            color: #e2e8f0 !important;
+            margin-bottom: 0.1rem !important;
+            letter-spacing: 0.3px !important;
+        }
+
+        .agent-tab.active .agent-tab-label {
+            color: #ffffff !important;
+        }
+
+        .agent-tab-desc {
+            font-size: 0.6rem !important;
+            color: #a0aec0 !important;
+            font-weight: 500 !important;
+            opacity: 0.8 !important;
+            line-height: 1.2 !important;
+        }
+
+        .agent-tab.active .agent-tab-desc {
+            color: rgba(255, 255, 255, 0.9) !important;
+        }
+
+        /* Benchmark Styling */
+        .benchmark-container {
+            min-height: 100px !important;
+            padding: 1rem !important;
+        }
+
+        .benchmark-stats {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0.5rem !important;
+        }
+
+        .stat-item {
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            padding: 0.5rem !important;
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 1px solid rgba(102, 126, 234, 0.3) !important;
+            border-radius: 8px !important;
+        }
+
+        .stat-label {
+            color: #a0aec0 !important;
+            font-weight: 600 !important;
+        }
+
+        .stat-value {
+            color: #667eea !important;
+            font-weight: 700 !important;
+        }
+
+        /* Auto Episodes Card Styling */
+        .auto-episodes-container {
+            display: flex !important;
+            gap: 1rem !important;
+            flex-direction: column !important;
+        }
+
+        .episode-card {
+            background: linear-gradient(135deg, #1a1d29 0%, #252837 100%) !important;
+            border: 2px solid rgba(102, 126, 234, 0.3) !important;
+            border-radius: 12px !important;
+            padding: 1.2rem !important;
+            cursor: pointer !important;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            position: relative !important;
+            overflow: hidden !important;
+        }
+
+        .episode-card::before {
+            content: '' !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: -100% !important;
+            width: 100% !important;
+            height: 100% !important;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent) !important;
+            transition: left 0.6s !important;
+        }
+
+        .episode-card:hover {
+            border-color: #667eea !important;
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.4) !important;
+        }
+
+        .episode-card:hover::before {
+            left: 100% !important;
+        }
+
+        .episode-card.loading {
+            border-color: #f093fb !important;
+            background: linear-gradient(135deg, #2a1d3d 0%, #3d2a47 100%) !important;
+        }
+
+        .episode-icon {
+            font-size: 2rem !important;
+            margin-bottom: 0.5rem !important;
+            display: block !important;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)) !important;
+        }
+
+        .episode-title {
+            font-weight: 700 !important;
+            font-size: 1.1rem !important;
+            color: #e2e8f0 !important;
+            margin-bottom: 0.3rem !important;
+        }
+
+        .episode-desc {
+            font-size: 0.85rem !important;
+            color: #a0aec0 !important;
+            margin-bottom: 0.5rem !important;
+            line-height: 1.4 !important;
+        }
+
+        .episode-status {
+            font-size: 0.75rem !important;
+            color: #667eea !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+        }
+
+        .episode-card.loading .episode-status {
+            color: #f093fb !important;
+        }
     </style>
 </head>
 
 <body>
-    <div class="container-fluid" style="height: 10vh; display: flex; align-items: center; justify-content: center;">
-        <h1>🎮 LLM Game Interface Demo</h1>
+    <div class="container-fluid"
+        style="height: 10vh; display: flex; align-items: center; justify-content: center; position: relative;">
+        <h1><i class="bi bi-controller"></i> Game Interface Demo</h1>
+        <div style="position: absolute; top: 20px; right: 30px; display: flex; gap: 10px;">
+            <button class="btn"
+                style="background: rgba(102, 126, 234, 0.2); border: 2px solid #667eea; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease;"
+                data-bs-toggle="modal" data-bs-target="#logsModal"
+                onmouseover="this.style.background='rgba(102, 126, 234, 0.4)'; this.style.transform='scale(1.1)';"
+                onmouseout="this.style.background='rgba(102, 126, 234, 0.2)'; this.style.transform='scale(1)';">
+                <i class="bi bi-terminal" style="color: #667eea; font-size: 1.5rem;"></i>
+            </button>
+            <button class="btn"
+                style="background: rgba(102, 126, 234, 0.2); border: 2px solid #667eea; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease;"
+                data-bs-toggle="modal" data-bs-target="#benchmarkModal"
+                onmouseover="this.style.background='rgba(102, 126, 234, 0.4)'; this.style.transform='scale(1.1)';"
+                onmouseout="this.style.background='rgba(102, 126, 234, 0.2)'; this.style.transform='scale(1)';">
+                <i class="bi bi-bar-chart" style="color: #667eea; font-size: 1.5rem;"></i>
+            </button>
+            <button class="btn"
+                style="background: rgba(102, 126, 234, 0.2); border: 2px solid #667eea; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease;"
+                data-bs-toggle="modal" data-bs-target="#settingsModal"
+                onmouseover="this.style.background='rgba(102, 126, 234, 0.4)'; this.style.transform='scale(1.1)';"
+                onmouseout="this.style.background='rgba(102, 126, 234, 0.2)'; this.style.transform='scale(1)';">
+                <i class="bi bi-gear-fill" style="color: #667eea; font-size: 1.5rem;"></i>
+            </button>
+        </div>
     </div>
     <div class="container mw-100 mx-0" style="height: 90vh;">
         <div class="row h-100">
             <div class="col">
                 <div class="card m-3">
                     <div class="card-body">
-                        <h2 class="card-title">⚙️ Game Option </h2>
-                        <div class="row mt-3 align-items-center">
-                            <label for="levelSelection" class="col-4 col-form-label" style="color: #667eea !important; font-weight: 700 !important; font-size: 1.3rem !important;">🎯 Level</label>
-                            <div class="col-8">
-                                <select class="form-select" aria-label="level selection" id="levelSelection" disabled>
-                                    <option value="0">Level 1</option>
-                                    <option value="1">Level 2</option>
-                                    <option value="2">Level 3</option>
-                                </select>
+                        <h2 class="card-title" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800;"><i class="bi bi-speedometer2" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i> Model Benchmark</h2>
+                        <div class="auto-episodes-container mt-3">
+                            <div class="episode-card" id="autoSingleBtn">
+                                <div class="episode-icon">⚡</div>
+                                <div class="episode-title">Single Agent</div>
+                                <div class="episode-desc">Generate episodes with single agent approach</div>
+                                <div class="episode-status">Ready</div>
                             </div>
-                        </div>
-                        <div class="row mt-3 align-items-center">
-                            <label for="turnTimeRange" class="col-4 col-form-label">⏱️ Turn Time</label>
-                            <div class="col-5">
-                                <input type="range" class="form-range" id="turnTimeRange" min="0" max="1" step="0.01"
-                                    disabled>
-                            </div>
-                            <label class="col-3 text-center" id="turnTimeLabel" style="color: #667eea; font-weight: 600;">0.00s</label>
-                        </div>
-                        <div class="row mt-3">
-                            <div class="col-12">
-                                <button type="button" class="btn btn-primary w-100" id="resetLevelBtn" disabled>
-                                    <i class="bi bi-arrow-clockwise"></i> Reset Level
-                                </button>
+                            <div class="episode-card" id="autoMasBtn">
+                                <div class="episode-icon">🔗</div>
+                                <div class="episode-title">Multi Agent</div>
+                                <div class="episode-desc">Generate episodes with multi-agent system</div>
+                                <div class="episode-status">Ready</div>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="card m-3 h-auto">
-                    <div class="card-body">
-                        <h2 class="card-title"> Logs </h2>
-                        <div class="card m-3">
-                            <div class="card-body d-flex flex-column overflow-y-scroll"
-                                style="max-height: 45vh; word-break: break-all;" id="logBox">
-                            </div>
-                        </div>
-                    </div>
 
 
-                </div>
             </div>
             <div class="col-6">
                 <canvas id="unity-canvas" tabindex="-1"
@@ -469,7 +696,8 @@
                     <div class="card-body">
                         <h2 class="card-title">Prompt</h2>
                         <textarea class="form-control mt-2" id="promptTextArea" rows="3"
-                            placeholder="Enter your natural language prompt..." disabled style="resize: none;"></textarea>
+                            placeholder="Enter your natural language prompt..." disabled
+                            style="resize: none;"></textarea>
                         <div class="d-flex justify-content-end mt-3">
                             <button class="btn btn-primary" id="promptSendBtn" disabled>Submit</button>
                         </div>
@@ -479,14 +707,32 @@
             <div class="col">
                 <div class="card m-3">
                     <div class="card-body">
-                        <h2 class="card-title">🤖 LLM Selection </h2>
-                        <ul id="agentSelection" class="nav nav-pills d-none">
-                            <li class="nav-item"> <a class="nav-link active" onclick="PrepareFunctions.onAgentChange(this);">Plan</a> </li>
-                            <li class="nav-item"> <a class="nav-link" onclick="PrepareFunctions.onAgentChange(this);">Validation</a> </li>
-                            <li class="nav-item"> <a class="nav-link" onclick="PrepareFunctions.onAgentChange(this);">Script</a> </li>
-                        </ul>
+                        <h2 class="card-title"><i class="bi bi-cpu" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i> Model Selection </h2>
+                        <div id="agentSelection" class="agent-selection-wrapper mt-3">
+                            <div class="agent-tabs-container">
+                                <div class="agent-tab active" onclick="PrepareFunctions.onAgentChange(this);"
+                                    data-agent="Plan">
+                                    <div class="agent-tab-icon">📋</div>
+                                    <div class="agent-tab-label">Plan</div>
+                                    <div class="agent-tab-desc">Strategy Generation</div>
+                                </div>
+                                <div class="agent-tab" onclick="PrepareFunctions.onAgentChange(this);"
+                                    data-agent="Validation">
+                                    <div class="agent-tab-icon">✓</div>
+                                    <div class="agent-tab-label">Validation</div>
+                                    <div class="agent-tab-desc">Plan Verification</div>
+                                </div>
+                                <div class="agent-tab" onclick="PrepareFunctions.onAgentChange(this);"
+                                    data-agent="Script">
+                                    <div class="agent-tab-icon">⚡</div>
+                                    <div class="agent-tab-label">Script</div>
+                                    <div class="agent-tab-desc">Code Execution</div>
+                                </div>
+                            </div>
+                        </div>
                         <div class="row mt-3 align-items-center">
-                            <label for="providerSelection" class="col-4 col-form-label" style="font-size: 1.1rem !important;">🏢 Provider</label>
+                            <label for="providerSelection" class="col-4 col-form-label"
+                                style="font-size: 1.3rem !important; text-align: center !important; font-weight: 900 !important; letter-spacing: 0.5px !important; position: relative !important;"><i class="bi bi-building" style="margin-right: 0.3rem; font-size: 1.2rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; filter: drop-shadow(0 1px 3px rgba(102, 126, 234, 0.5)); display: inline-block;"></i><span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-shadow: 0 1px 4px rgba(102, 126, 234, 0.3);">Provider</span></label>
                             <div class="col-8">
                                 <select class="form-select" aria-label="provider selection" id="providerSelection"
                                     disabled>
@@ -494,7 +740,8 @@
                             </div>
                         </div>
                         <div class="row mt-3 align-items-center">
-                            <label for="modelSelection" class="col-4 col-form-label" style="font-size: 1.1rem !important;">🧠 Model</label>
+                            <label for="modelSelection" class="col-4 col-form-label"
+                                style="font-size: 1.3rem !important; text-align: center !important; font-weight: 900 !important; letter-spacing: 0.5px !important; position: relative !important;"><i class="bi bi-cpu-fill" style="margin-right: 0.3rem; font-size: 1.2rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; filter: drop-shadow(0 1px 3px rgba(102, 126, 234, 0.5)); display: inline-block;"></i><span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; text-shadow: 0 1px 4px rgba(102, 126, 234, 0.3);">Model</span></label>
                             <div class="col-8">
                                 <select class="form-select" aria-label="model selection" id="modelSelection" disabled>
                                 </select>
@@ -510,30 +757,30 @@
                 </div>
                 <div class="card m-3">
                     <div class="card-body">
-                        <h2 class="card-title">💡 Agent Mode</h2>
+                        <h2 class="card-title"><i class="bi bi-diagram-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i> Agent Mode</h2>
                         <div class="d-flex justify-content-center mt-3">
                             <div class="btn-group" role="group">
-                                <input type="radio" class="btn-check" name="agentMode" id="singleAgent" onchange="PrepareFunctions.onAgentModeChange();" checked>
-                                <label class="btn btn-outline-primary" for="singleAgent"><span class="agent-icon">⚡</span>Single Agent</label>
-                                
-                                <input type="radio" class="btn-check" name="agentMode" id="multiAgent" onchange="PrepareFunctions.onAgentModeChange();">
-                                <label class="btn btn-outline-secondary" for="multiAgent"><span class="agent-icon">🔗</span>Multi Agent</label>
+                                <input type="radio" class="btn-check" name="agentMode" id="singleAgent"
+                                    onchange="PrepareFunctions.onAgentModeChange();" checked>
+                                <label class="btn btn-outline-primary" for="singleAgent"><span
+                                        class="agent-icon">⚡</span>Single Agent</label>
+
+                                <input type="radio" class="btn-check" name="agentMode" id="multiAgent"
+                                    onchange="PrepareFunctions.onAgentModeChange();">
+                                <label class="btn btn-outline-secondary" for="multiAgent"><span
+                                        class="agent-icon">🔗</span>Multi Agent</label>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="card m-3">
                     <div class="card-body">
-                        <h2 class="card-title"> Misc </h2>
-                        <div class="row mt-1">
-                            <label for="hostInputField" class="form-label col-4">Host</label>
-                            <div class="col-8"><input type="text" class="form-control" id="hostInputField"
-                                    placeholder=""></div>
-                        </div>
+                        <h2 class="card-title"><i class="bi bi-bar-chart-line" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"></i> Token Usage</h2>
                         <div class="row mt-3">
                             <div class="col-12">
-                                <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#tokenModal">
-                                    📊 Token Usage
+                                <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal"
+                                    data-bs-target="#tokenModal">
+                                    <i class="bi bi-bar-chart"></i> View Token Usage
                                 </button>
                             </div>
                         </div>
@@ -542,8 +789,205 @@
                             <span id="lastPromptToken">0</span>
                             <span id="lastCandidatesToken">0</span>
                             <span id="lastTotalToken">0</span>
+                            <select id="levelSelection" disabled>
+                                <option value="0">Level 1</option>
+                                <option value="1">Level 2</option>
+                                <option value="2">Level 3</option>
+                            </select>
+                            <input type="range" id="turnTimeRange" min="0" max="1" step="0.01" disabled>
+                            <span id="turnTimeLabel">0.00s</span>
+                            <input type="text" id="hostInputField">
+                            <button id="resetLevelBtn" disabled></button>
+                            <div id="logBox"></div>
+                            <div class="benchmark-container" id="benchmarkContainer" style="display: none;">
+                                <div class="text-center text-muted">
+                                    <i class="bi bi-bar-chart"></i>
+                                    <p>No benchmark data available</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+                <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
+                    <h5 class="modal-title" id="settingsModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">
+                        <i class="bi bi-gear-fill" style="margin-right: 0.5rem;"></i>Settings
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card"
+                                style="background: rgba(26, 32, 53, 0.6) !important; border: 1px solid rgba(102, 126, 234, 0.3) !important;">
+                                <div class="card-body">
+                                    <h5 class="card-title" style="color: #667eea !important;">⚙️ Game Options</h5>
+                                    <div class="row mt-3 align-items-center">
+                                        <label for="modalLevelSelection" class="col-4 col-form-label"
+                                            style="color: #667eea !important; font-weight: 700 !important; font-size: 1.1rem !important;">🎯
+                                            Level</label>
+                                        <div class="col-8">
+                                            <select class="form-select" id="modalLevelSelection">
+                                                <option value="0">Level 1</option>
+                                                <option value="1">Level 2</option>
+                                                <option value="2">Level 3</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-3 align-items-center">
+                                        <label for="modalTurnTimeRange" class="col-4 col-form-label">⏱️ Turn
+                                            Time</label>
+                                        <div class="col-5">
+                                            <input type="range" class="form-range" id="modalTurnTimeRange" min="0"
+                                                max="1" step="0.01">
+                                        </div>
+                                        <label class="col-3 text-center" id="modalTurnTimeLabel"
+                                            style="color: #667eea; font-weight: 600;">0.00s</label>
+                                    </div>
+                                    <div class="row mt-3">
+                                        <div class="col-12">
+                                            <button type="button" class="btn btn-primary w-100" id="modalResetLevelBtn">
+                                                <i class="bi bi-arrow-clockwise"></i> Reset Level
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card"
+                                style="background: rgba(26, 32, 53, 0.6) !important; border: 1px solid rgba(102, 126, 234, 0.3) !important;">
+                                <div class="card-body">
+                                    <h5 class="card-title" style="color: #667eea !important;">
+                                        <i class="bi bi-sliders" style="margin-right: 0.5rem;"></i>Configuration
+                                    </h5>
+                                    <div class="row mt-3">
+                                        <label for="modalHostInputField" class="form-label col-4">Host</label>
+                                        <div class="col-8">
+                                            <input type="text" class="form-control" id="modalHostInputField"
+                                                placeholder="">
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logs Modal -->
+    <div class="modal fade" id="logsModal" tabindex="-1" aria-labelledby="logsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+                <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
+                    <h5 class="modal-title" id="logsModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">
+                        <i class="bi bi-terminal" style="margin-right: 0.5rem;"></i>System Logs
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-end mb-3">
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearModalLogs();">
+                            <i class="bi bi-trash"></i> Clear Logs
+                        </button>
+                    </div>
+                    <div class="card"
+                        style="background: #0a0a0a !important; border: 1px solid #00ff88 !important; max-height: 60vh;">
+                        <div class="card-body d-flex flex-column overflow-y-scroll"
+                            style="color: #00ff88 !important; font-family: 'Courier New', monospace !important; word-break: break-all;"
+                            id="modalLogBox">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Benchmark Modal -->
+    <div class="modal fade" id="benchmarkModal" tabindex="-1" aria-labelledby="benchmarkModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+                <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
+                    <h5 class="modal-title" id="benchmarkModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">
+                        <i class="bi bi-bar-chart" style="margin-right: 0.5rem;"></i>Benchmark Results
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="benchmark-container" id="modalBenchmarkContainer">
+                        <div class="text-center text-muted">
+                            <i class="bi bi-bar-chart" style="font-size: 3rem; color: #667eea;"></i>
+                            <h4 style="color: #667eea; margin-top: 1rem;">No benchmark data available</h4>
+                            <p style="color: #a0aec0;">Run Auto Episodes to generate benchmark data</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Warning Modal -->
+    <div class="modal fade" id="warningModal" tabindex="-1" aria-labelledby="warningModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: rgba(26, 32, 53, 0.95) !important; 
+                       border: 2px solid #e74c3c !important; 
+                       border-radius: 15px !important; 
+                       backdrop-filter: blur(20px) !important;
+                       box-shadow: 0 15px 35px rgba(231, 76, 60, 0.2) !important;">
+
+                <div class="modal-header"
+                    style="border-bottom: 1px solid rgba(231, 76, 60, 0.3) !important; padding: 1.5rem !important;">
+                    <div style="display: flex; align-items: center;">
+                        <div style="background: rgba(231, 76, 60, 0.2); 
+                                   width: 50px; height: 50px; border-radius: 50%; 
+                                   display: flex; align-items: center; justify-content: center; 
+                                   margin-right: 1rem; border: 2px solid #e74c3c;">
+                            <i class="bi bi-exclamation-triangle-fill" style="color: #e74c3c; font-size: 1.3rem;"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title" id="warningModalLabel"
+                                style="color: #e74c3c !important; font-weight: 700 !important; margin: 0;">Warning</h5>
+                            <p style="color: rgba(255, 255, 255, 0.6); margin: 0; font-size: 0.85rem;">Please check your
+                                selection</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1); opacity: 0.7;"></button>
+                </div>
+
+                <div class="modal-body" style="padding: 1.5rem !important;">
+                    <p id="warningMessage" style="color: #e2e8f0 !important; font-size: 1rem !important; 
+                                                margin: 0 !important; line-height: 1.5 !important; 
+                                                text-align: center !important;"></p>
+                </div>
+
+                <div class="modal-footer"
+                    style="border-top: 1px solid rgba(231, 76, 60, 0.3) !important; padding: 1rem 1.5rem !important; justify-content: center !important;">
+                    <button type="button" class="btn" data-bs-dismiss="modal" style="background: #e74c3c !important; border: none !important; 
+                               border-radius: 8px !important; padding: 0.6rem 1.5rem !important; 
+                               font-weight: 600 !important; color: white !important;
+                               transition: all 0.2s ease !important;" onmouseover="this.style.background='#c0392b';"
+                        onmouseout="this.style.background='#e74c3c';">OK</button>
                 </div>
             </div>
         </div>
@@ -552,31 +996,43 @@
     <!-- Token Usage Modal -->
     <div class="modal fade" id="tokenModal" tabindex="-1" aria-labelledby="tokenModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content" style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
                 <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
-                    <h5 class="modal-title" id="tokenModalLabel" style="color: #667eea !important; font-weight: 700 !important;">📊 Token Usage</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(1);"></button>
+                    <h5 class="modal-title" id="tokenModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">📊 Token Usage</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row align-items-center">
                         <div class="col-md-7">
-                            <div style="position: relative; background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); border-radius: 20px; padding: 20px; box-shadow: inset 0 0 20px rgba(102, 126, 234, 0.2);">
-                                <canvas id="tokenChart" style="filter: drop-shadow(0 0 10px rgba(102, 126, 234, 0.3));"></canvas>
+                            <div
+                                style="position: relative; background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%); border-radius: 20px; padding: 20px; box-shadow: inset 0 0 20px rgba(102, 126, 234, 0.2);">
+                                <canvas id="tokenChart"
+                                    style="filter: drop-shadow(0 0 10px rgba(102, 126, 234, 0.3));"></canvas>
                             </div>
                         </div>
                         <div class="col-md-5">
                             <div class="token-container" style="padding: 0 !important;">
-                                <div class="token-item" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(102, 126, 234, 0.1) 100%) !important; border: 2px solid rgba(102, 126, 234, 0.5) !important;">
+                                <div class="token-item"
+                                    style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.2) 0%, rgba(102, 126, 234, 0.1) 100%) !important; border: 2px solid rgba(102, 126, 234, 0.5) !important;">
                                     <span class="token-label">📝 Prompt</span>
-                                    <span class="token-value" id="modalPromptToken" style="background: linear-gradient(135deg, #667eea 0%, #5a67d8 100%) !important;">0</span>
+                                    <span class="token-value" id="modalPromptToken"
+                                        style="background: linear-gradient(135deg, #667eea 0%, #5a67d8 100%) !important;">0</span>
                                 </div>
-                                <div class="token-item" style="background: linear-gradient(135deg, rgba(118, 75, 162, 0.2) 0%, rgba(118, 75, 162, 0.1) 100%) !important; border: 2px solid rgba(118, 75, 162, 0.5) !important;">
+                                <div class="token-item"
+                                    style="background: linear-gradient(135deg, rgba(118, 75, 162, 0.2) 0%, rgba(118, 75, 162, 0.1) 100%) !important; border: 2px solid rgba(118, 75, 162, 0.5) !important;">
                                     <span class="token-label">🤖 Response</span>
-                                    <span class="token-value" id="modalCandidatesToken" style="background: linear-gradient(135deg, #764ba2 0%, #9f7aea 100%) !important;">0</span>
+                                    <span class="token-value" id="modalCandidatesToken"
+                                        style="background: linear-gradient(135deg, #764ba2 0%, #9f7aea 100%) !important;">0</span>
                                 </div>
-                                <div class="token-item total" style="background: linear-gradient(135deg, rgba(240, 147, 251, 0.2) 0%, rgba(240, 147, 251, 0.1) 100%) !important; border: 2px solid #f093fb !important; box-shadow: 0 0 15px rgba(240, 147, 251, 0.3) !important;">
-                                    <span class="token-label" style="color: #f093fb !important; font-size: 1.1rem !important;">✨ Total</span>
-                                    <span class="token-value" id="modalTotalToken" style="background: linear-gradient(135deg, #f093fb 0%, #ff6b9d 100%) !important; font-size: 1.2rem !important; box-shadow: 0 0 10px rgba(240, 147, 251, 0.5) !important;">0</span>
+                                <div class="token-item total"
+                                    style="background: linear-gradient(135deg, rgba(240, 147, 251, 0.2) 0%, rgba(240, 147, 251, 0.1) 100%) !important; border: 2px solid #f093fb !important; box-shadow: 0 0 15px rgba(240, 147, 251, 0.3) !important;">
+                                    <span class="token-label"
+                                        style="color: #f093fb !important; font-size: 1.1rem !important;">✨ Total</span>
+                                    <span class="token-value" id="modalTotalToken"
+                                        style="background: linear-gradient(135deg, #f093fb 0%, #ff6b9d 100%) !important; font-size: 1.2rem !important; box-shadow: 0 0 10px rgba(240, 147, 251, 0.5) !important;">0</span>
                                 </div>
                             </div>
                         </div>
@@ -594,20 +1050,78 @@
     <script>
         let UnityInstance;
         let tokenChart;
-        
+
+        // 로그 지우기 함수
+        function clearModalLogs() {
+            // 메인 로그 지우기
+            if (typeof Logger !== 'undefined' && Logger.Clear) {
+                Logger.Clear();
+            }
+            // 모달 로그도 지우기
+            const modalLogBox = document.getElementById('modalLogBox');
+            if (modalLogBox) {
+                modalLogBox.innerHTML = '';
+            }
+        }
+
+        // 설정 동기화
+        function syncSettingsToMain() {
+            const modalLevel = document.getElementById('modalLevelSelection').value;
+            const modalTurnTime = document.getElementById('modalTurnTimeRange').value;
+            const modalHost = document.getElementById('modalHostInputField').value;
+
+            // 메인 화면 업데이트
+            document.getElementById('levelSelection').value = modalLevel;
+            document.getElementById('turnTimeRange').value = modalTurnTime;
+            document.getElementById('turnTimeLabel').textContent = `${modalTurnTime}s`;
+            document.getElementById('hostInputField').value = modalHost;
+
+            // Unity 업데이트
+            if (UnityInstance) {
+                UnityInstance.SendMessage("GameManager", "ChangeLevel", parseInt(modalLevel));
+                UnityInstance.SendMessage("GameManager", "ChangeTurnTime", parseFloat(modalTurnTime));
+            }
+
+            // 모달 닫기
+            const modal = bootstrap.Modal.getInstance(document.getElementById('settingsModal'));
+            if (modal) {
+                modal.hide();
+            }
+
+            // 성공 로그
+            if (typeof Logger !== 'undefined') {
+                Logger.Log(`Settings applied: Level=${modalLevel}, Time=${modalTurnTime}s, Host=${modalHost}`);
+            }
+
+            console.log('Settings synced:', { level: modalLevel, turnTime: modalTurnTime, host: modalHost });
+        }
+
+        function syncMainToModal() {
+            const levelValue = document.getElementById('levelSelection').value;
+            const turnTimeValue = document.getElementById('turnTimeRange').value;
+            const hostValue = document.getElementById('hostInputField').value;
+
+            document.getElementById('modalLevelSelection').value = levelValue;
+            document.getElementById('modalTurnTimeRange').value = turnTimeValue;
+            document.getElementById('modalTurnTimeLabel').textContent = `${turnTimeValue}s`;
+            document.getElementById('modalHostInputField').value = hostValue;
+
+            console.log('Modal synced with main:', { level: levelValue, turnTime: turnTimeValue, host: hostValue });
+        }
+
         // 차트 초기화
         function initTokenChart() {
             const ctx = document.getElementById('tokenChart').getContext('2d');
-            
+
             // 그라데이션 생성
             const gradient1 = ctx.createLinearGradient(0, 0, 0, 400);
             gradient1.addColorStop(0, '#667eea');
             gradient1.addColorStop(1, '#5a67d8');
-            
+
             const gradient2 = ctx.createLinearGradient(0, 0, 0, 400);
             gradient2.addColorStop(0, '#764ba2');
             gradient2.addColorStop(1, '#9f7aea');
-            
+
             tokenChart = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
@@ -657,16 +1171,16 @@
                 }
             });
         }
-        
+
         // 차트 업데이트
         function updateTokenChart() {
             const promptTokens = parseInt(document.getElementById('lastPromptToken').textContent) || 0;
             const candidatesTokens = parseInt(document.getElementById('lastCandidatesToken').textContent) || 0;
-            
+
             tokenChart.data.datasets[0].data = [promptTokens, candidatesTokens];
             tokenChart.update();
         }
-        
+
         createUnityInstance(document.querySelector("#unity-canvas"), {
             arguments: [],
             dataUrl: "Build/Web.data.unityweb",
@@ -685,10 +1199,58 @@
             document.getElementById("promptSendBtn").disabled = false;
             document.getElementById("providerSelection").disabled = false;
             document.getElementById("modelSelection").disabled = false;
-            
+
             // 차트 초기화
             initTokenChart();
-            
+
+            // 설정 모달 이벤트
+            document.getElementById('settingsModal').addEventListener('show.bs.modal', syncMainToModal);
+
+            // 실시간 동기화 이벤트
+            document.getElementById('modalLevelSelection').addEventListener('change', function () {
+                const value = this.value;
+                document.getElementById('levelSelection').value = value;
+                if (UnityInstance) {
+                    UnityInstance.SendMessage("GameManager", "ChangeLevel", parseInt(value));
+                }
+            });
+
+            document.getElementById('modalTurnTimeRange').addEventListener('input', function () {
+                const value = this.value;
+                document.getElementById('modalTurnTimeLabel').textContent = `${value}s`;
+                document.getElementById('turnTimeRange').value = value;
+                document.getElementById('turnTimeLabel').textContent = `${value}s`;
+                if (UnityInstance) {
+                    UnityInstance.SendMessage("GameManager", "ChangeTurnTime", parseFloat(value));
+                }
+            });
+
+            document.getElementById('modalHostInputField').addEventListener('input', function () {
+                document.getElementById('hostInputField').value = this.value;
+            });
+
+            document.getElementById('modalResetLevelBtn').addEventListener('click', function () {
+                if (UnityInstance) {
+                    UnityInstance.SendMessage("GameManager", "ResetScene");
+                }
+            });
+
+            // 로그 모달 이벤트
+            document.getElementById('logsModal').addEventListener('show.bs.modal', function () {
+                // 로그 데이터를 모달에 동기화
+                const logBox = document.getElementById('logBox');
+                const modalLogBox = document.getElementById('modalLogBox');
+                modalLogBox.innerHTML = logBox.innerHTML;
+            });
+
+            // 벤치마크 모달 이벤트
+            document.getElementById('benchmarkModal').addEventListener('show.bs.modal', function () {
+                // 벤치마크 데이터를 모달에 동기화
+                const benchmarkContainer = document.getElementById('benchmarkContainer');
+                const modalBenchmarkContainer = document.getElementById('modalBenchmarkContainer');
+                modalBenchmarkContainer.innerHTML = benchmarkContainer.innerHTML;
+            });
+
             // 모달이 열릴 때 토큰 값 동기화 및 차트 업데이트
             document.getElementById('tokenModal').addEventListener('show.bs.modal', function () {
                 document.getElementById('modalPromptToken').textContent = document.getElementById('lastPromptToken').textContent;
@@ -696,9 +1258,9 @@
                 document.getElementById('modalTotalToken').textContent = document.getElementById('lastTotalToken').textContent;
                 updateTokenChart();
             });
-            
+
             // 숨겨진 요소들의 값 변경 감지
-            const observer = new MutationObserver(function() {
+            const observer = new MutationObserver(function () {
                 if (document.getElementById('tokenModal').classList.contains('show')) {
                     document.getElementById('modalPromptToken').textContent = document.getElementById('lastPromptToken').textContent;
                     document.getElementById('modalCandidatesToken').textContent = document.getElementById('lastCandidatesToken').textContent;
@@ -706,9 +1268,9 @@
                     updateTokenChart();
                 }
             });
-            observer.observe(document.getElementById('lastPromptToken'), {childList: true, characterData: true, subtree: true});
-            observer.observe(document.getElementById('lastCandidatesToken'), {childList: true, characterData: true, subtree: true});
-            observer.observe(document.getElementById('lastTotalToken'), {childList: true, characterData: true, subtree: true});
+            observer.observe(document.getElementById('lastPromptToken'), { childList: true, characterData: true, subtree: true });
+            observer.observe(document.getElementById('lastCandidatesToken'), { childList: true, characterData: true, subtree: true });
+            observer.observe(document.getElementById('lastTotalToken'), { childList: true, characterData: true, subtree: true });
         }).catch((message) => {
             alert(message);
         });
