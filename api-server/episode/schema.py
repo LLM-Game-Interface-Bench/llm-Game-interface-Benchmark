@@ -20,6 +20,7 @@ class EpisodeBase(BaseModel):
     token_score: Optional[float] = None
     time_score: Optional[float] = None
     score: Optional[float] = None
+    fail_count: Optional[int] = None
     map_index: Optional[int] = None
 
 
@@ -34,6 +35,10 @@ class Episode(EpisodeBase):
     class Config:
         from_attributes = True
 
+
+class ProviderModelPair(BaseModel):
+    provider: str
+    model: str
 
 class AutoBenchmarkRequest(BaseModel):
     user_prompts: List[str]
