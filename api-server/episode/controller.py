@@ -3,8 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from common.database import get_db
 from .service import EpisodeService
-from .schema import Episode, EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest, AutoBenchmarkRequest, AutoBenchmarkResponse
-from typing import Union
+from .schema import Episode, EpisodeCreate, AutoBenchmarkRequest, AutoBenchmarkResponse
 
 router = APIRouter(prefix="/episodes", tags=["episodes"])
 
@@ -44,20 +43,16 @@ def read_episode(episode_id: int, db: Session = Depends(get_db)):
     episode_service = EpisodeService(db)
     return episode_service.get_episode_by_id(episode_id)
 
-@router.post("/generate", response_model=EpisodeGenerateResponse)
-async def generate_episode_prompts(request: EpisodeGenerateRequest, db: Session = Depends(get_db)):
-    """게임 상태 기반 프롬프트 10개 생성"""
-    episode_service = EpisodeService(db)
-    return await episode_service.generate_prompts(request)
 
-@router.post("/generate-scripts", response_model=List[Union[Episode, None]])
-async def generate_episode_scripts(request: EpisodeGenerateScriptsRequest, db: Session = Depends(get_db)):
-    """프롬프트 리스트로 Episode 생성 (실행 결과 포함)"""
+@router.post("/auto/mas", response_model=AutoBenchmarkResponse)
+async def auto_benchmark_mas(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
+    """MAS 자동 벤치마킹 시스템 (멀티에이전트)"""
     episode_service = EpisodeService(db)
-    return await episode_service.generate_scripts_from_prompts(request)
+    return await episode_service.auto_benchmark_mas(request)
 
-@router.post("/auto", response_model=AutoBenchmarkResponse)
-async def auto_benchmark(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
-    """MAS 자동 벤치마킹 시스템"""
+
+@router.post("/auto/single", response_model=AutoBenchmarkResponse)
+async def auto_benchmark_single(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
+    """싱글 에이전트 벤치마킹 시스템"""
     episode_service = EpisodeService(db)
-    return await episode_service.auto_benchmark(request)
+    return await episode_service.auto_benchmark_single(request)

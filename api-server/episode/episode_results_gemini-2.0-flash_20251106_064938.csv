@@ -1,2 +1,0 @@
-id,user_prompt,plan,model,generation_time,token,last_position,success,distance,token_score,time_score,score,scripts
-,"move 20 times toward the goal, avoiding collapsing a wall.","The player is at (1,7) and the goal is at (8,7). The objective is to move the player to the goal position using the available movement commands, while avoiding walls. The optimal path is to move right 7 times.",gemini-2.0-flash,1.9509718418121338,1492,"{'x': 2, 'y': 7}",0.0,0,0.8508,0.9349676052729289,0.31461352105458573,RRRRRRR
