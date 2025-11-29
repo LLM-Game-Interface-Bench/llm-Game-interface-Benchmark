@@ -73,43 +73,55 @@ PrepareFunctions = {
 
     onAgentModeChange: function() {
         let agent = "Single";
+        let agentSelection = document.getElementById("agentSelection");
+        
         if (PrepareFunctions.IsSingleAgentMode()) {
-            document.getElementById("agentSelection").classList.add("d-none");
+            agentSelection.classList.remove("show");
         } else {
-            document.getElementById("agentSelection").classList.remove("d-none");
-            agent = document.querySelector("#agentSelection a.active").innerText;
+            agentSelection.classList.add("show");
+            let activeTab = document.querySelector(".agent-tab.active");
+            agent = activeTab ? (activeTab.dataset.agent || activeTab.querySelector('.agent-tab-label').innerText) : "Plan";
         }
 
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
-        providerSelect.value = PrepareFunctions.selectedLLM[agent].provider;
-        providerSelect.dispatchEvent(new Event('change'));
-        modelSelect.value = PrepareFunctions.selectedLLM[agent].model;
+        
+        if (PrepareFunctions.selectedLLM[agent] && PrepareFunctions.selectedLLM[agent].provider) {
+            providerSelect.value = PrepareFunctions.selectedLLM[agent].provider;
+            providerSelect.dispatchEvent(new Event('change'));
+            modelSelect.value = PrepareFunctions.selectedLLM[agent].model;
+        }
     },
 
     onAgentChange: function(elem) {
-        document.querySelectorAll("#agentSelection a").forEach((e) => {
+        document.querySelectorAll(".agent-tab").forEach((e) => {
             e.classList.remove("active");
         });
         elem.classList.add("active");
 
-        let agent = elem.innerText;
+        let agent = elem.dataset.agent || elem.querySelector('.agent-tab-label').innerText;
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
-        providerSelect.value = PrepareFunctions.selectedLLM[agent].provider;
-        providerSelect.dispatchEvent(new Event('change'));
-        modelSelect.value = PrepareFunctions.selectedLLM[agent].model;
+        
+        if (PrepareFunctions.selectedLLM[agent] && PrepareFunctions.selectedLLM[agent].provider) {
+            providerSelect.value = PrepareFunctions.selectedLLM[agent].provider;
+            providerSelect.dispatchEvent(new Event('change'));
+            modelSelect.value = PrepareFunctions.selectedLLM[agent].model;
+        }
     },
 
     onProviderChange: function() {
         let agent = "Single";
         if (!PrepareFunctions.IsSingleAgentMode()) {
-            agent = document.querySelector("#agentSelection a.active").innerText;
+            let activeTab = document.querySelector(".agent-tab.active");
+            agent = activeTab ? (activeTab.dataset.agent || activeTab.querySelector('.agent-tab-label').innerText) : "Plan";
         }
 
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
         let provider = providerSelect.value;
+        let previousModel = PrepareFunctions.selectedLLM[agent] ? PrepareFunctions.selectedLLM[agent].model : null;
+        
         modelSelect.innerHTML = "";
 
         for (const model of PrepareFunctions.llmList[provider]) {
@@ -119,6 +131,14 @@ PrepareFunctions = {
             modelSelect.appendChild(e);
         }
 
+        // 이전에 선택한 모델이 있고 새 프로바이더에도 존재하면 유지
+        if (previousModel && Array.from(modelSelect.options).some(option => option.value === previousModel)) {
+            modelSelect.value = previousModel;
+        }
+
+        if (!PrepareFunctions.selectedLLM[agent]) {
+            PrepareFunctions.selectedLLM[agent] = {};
+        }
         PrepareFunctions.selectedLLM[agent].provider = providerSelect.value;
         PrepareFunctions.selectedLLM[agent].model = modelSelect.value;
     },
@@ -126,11 +146,16 @@ PrepareFunctions = {
     onModelChange: function() {
         let agent = "Single";
         if (!PrepareFunctions.IsSingleAgentMode()) {
-            agent = document.querySelector("#agentSelection a.active").innerText;
+            let activeTab = document.querySelector(".agent-tab.active");
+            agent = activeTab ? (activeTab.dataset.agent || activeTab.querySelector('.agent-tab-label').innerText) : "Plan";
         }
 
         let providerSelect = document.getElementById("providerSelection");
         let modelSelect = document.getElementById("modelSelection");
+        
+        if (!PrepareFunctions.selectedLLM[agent]) {
+            PrepareFunctions.selectedLLM[agent] = {};
+        }
         PrepareFunctions.selectedLLM[agent].provider = providerSelect.value;
         PrepareFunctions.selectedLLM[agent].model = modelSelect.value;
     },
