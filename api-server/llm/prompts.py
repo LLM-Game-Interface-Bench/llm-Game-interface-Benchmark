@@ -99,8 +99,8 @@ data[layer][column][row] accesses the tile at position (column, row)
  row index
 
 Position format: (column, row)
-- Player at (1,2) means data[layer][2][1]
-- Goal at (3,1) means data[layer][1][3]
+- Player at (1,2) means data[layer][1][2]
+- Goal at (3,3) means data[layer][3][3]
 
 Movement directions:
 - R (Right): column + 1 (move right in the grid)
