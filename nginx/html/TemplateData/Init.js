@@ -189,11 +189,17 @@ PrepareFunctions = {
         Logger.Clear();
     },
 
+    showWarning: function(message) {
+        document.getElementById('warningMessage').innerHTML = message;
+        const warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+        warningModal.show();
+    },
+
     onAutoSingle: function() {
         // Single Agent 모드 체크
         if (!PrepareFunctions.IsSingleAgentMode()) {
-            Logger.LogWarning('Please select Single Agent mode first!');
-            alert('Please select Single Agent mode before running Single Agent Auto Episodes.');
+            Logger.LogWarning('⚡ Single Agent mode required for Single Agent Auto Episodes');
+            PrepareFunctions.showWarning('⚡ Oops! Please switch to <strong style="color: #667eea;">Single Agent</strong> mode first to run <strong style="color: #667eea;">Single Agent Auto Episodes</strong>.');
             return;
         }
         
@@ -251,8 +257,8 @@ PrepareFunctions = {
     onAutoMas: function() {
         // Multi Agent 모드 체크
         if (PrepareFunctions.IsSingleAgentMode()) {
-            Logger.LogWarning('Please select Multi Agent mode first!');
-            alert('Please select Multi Agent mode before running Multi Agent Auto Episodes.');
+            Logger.LogWarning('🔗 Multi Agent mode required for Multi Agent Auto Episodes');
+            PrepareFunctions.showWarning('🔗 Hey there! Please switch to <strong style="color: #667eea;">Multi Agent</strong> mode first to run <strong style="color: #667eea;">Multi Agent Auto Episodes</strong>.');
             return;
         }
         
