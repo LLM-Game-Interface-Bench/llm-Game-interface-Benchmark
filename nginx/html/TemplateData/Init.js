@@ -189,6 +189,147 @@ PrepareFunctions = {
         Logger.Clear();
     },
 
+    onAutoSingle: function() {
+        // Single Agent 모드 체크
+        if (!PrepareFunctions.IsSingleAgentMode()) {
+            Logger.LogWarning('Please select Single Agent mode first!');
+            alert('Please select Single Agent mode before running Single Agent Auto Episodes.');
+            return;
+        }
+        
+        const card = document.getElementById("autoSingleBtn");
+        const status = card.querySelector('.episode-status');
+        
+        card.classList.add('loading');
+        status.textContent = 'Processing...';
+        
+        let hostURL = document.getElementById("hostInputField").value;
+        let url = new URL("/episodes/auto/single", hostURL);
+        url.port = url.port || 8000;
+        
+        // Single Agent 설정 사용
+        const singleProvider = PrepareFunctions.selectedLLM.Single?.provider || document.getElementById("providerSelection").value || "gemini-text";
+        const singleModel = PrepareFunctions.selectedLLM.Single?.model || document.getElementById("modelSelection").value || "gemini-2.0-flash-lite";
+        
+        const requestBody = {
+            "user_prompts": ["Move to the goal"],
+            "multi_agent_system": false,
+            "plan_models": [singleModel],
+            "plan_providers": [singleProvider],
+            "validation_models": [singleModel],
+            "validation_providers": [singleProvider],
+            "script_models": [singleModel],
+            "script_providers": [singleProvider],
+            "execution_count": 1,
+            "map_index": parseInt(document.getElementById("levelSelection").value) || 1
+        };
+        
+        fetch(url, { 
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+        })
+        .then(response => response.json())
+        .then(data => {
+            Logger.Log(`Single Agent Auto Episodes: ${JSON.stringify(data)}`);
+            status.textContent = 'Completed';
+            setTimeout(() => {
+                card.classList.remove('loading');
+                status.textContent = 'Ready';
+            }, 2000);
+        })
+        .catch(error => {
+            Logger.LogError(`Auto Single Error: ${error}`);
+            status.textContent = 'Error';
+            setTimeout(() => {
+                card.classList.remove('loading');
+                status.textContent = 'Ready';
+            }, 2000);
+        });
+    },
+
+    onAutoMas: function() {
+        // Multi Agent 모드 체크
+        if (PrepareFunctions.IsSingleAgentMode()) {
+            Logger.LogWarning('Please select Multi Agent mode first!');
+            alert('Please select Multi Agent mode before running Multi Agent Auto Episodes.');
+            return;
+        }
+        
+        const card = document.getElementById("autoMasBtn");
+        const status = card.querySelector('.episode-status');
+        
+        card.classList.add('loading');
+        status.textContent = 'Processing...';
+        
+        let hostURL = document.getElementById("hostInputField").value;
+        let url = new URL("/episodes/auto/mas", hostURL);
+        url.port = url.port || 8000;
+        
+        // 각 에이전트별 선택된 모델/프로바이더 가져오기
+        const planProvider = PrepareFunctions.selectedLLM.Plan?.provider || "gemini-text";
+        const planModel = PrepareFunctions.selectedLLM.Plan?.model || "gemini-2.0-flash-lite";
+        const validationProvider = PrepareFunctions.selectedLLM.Validation?.provider || "gemini-text";
+        const validationModel = PrepareFunctions.selectedLLM.Validation?.model || "gemini-2.0-flash-lite";
+        const scriptProvider = PrepareFunctions.selectedLLM.Script?.provider || "gemini-text";
+        const scriptModel = PrepareFunctions.selectedLLM.Script?.model || "gemini-2.0-flash-lite";
+        
+        const requestBody = {
+            "user_prompts": ["Move to the goal"],
+            "multi_agent_system": true,
+            "plan_models": [planModel],
+            "plan_providers": [planProvider],
+            "validation_models": [validationModel],
+            "validation_providers": [validationProvider],
+            "script_models": [scriptModel],
+            "script_providers": [scriptProvider],
+            "execution_count": 1,
+            "map_index": parseInt(document.getElementById("levelSelection").value) || 1
+        };
+        
+        fetch(url, { 
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+        })
+        .then(response => response.json())
+        .then(data => {
+            Logger.Log(`Multi Agent Auto Episodes: ${JSON.stringify(data)}`);
+            PrepareFunctions.updateBenchmark(data);
+            status.textContent = 'Completed';
+            setTimeout(() => {
+                card.classList.remove('loading');
+                status.textContent = 'Ready';
+            }, 2000);
+        })
+        .catch(error => {
+            Logger.LogError(`Auto MAS Error: ${error}`);
+            status.textContent = 'Error';
+            setTimeout(() => {
+                card.classList.remove('loading');
+                status.textContent = 'Ready';
+            }, 2000);
+        });
+    },
+
+    updateBenchmark: function(data) {
+        const container = document.getElementById('benchmarkContainer');
+        if (data && data.length > 0) {
+            container.innerHTML = `
+                <div class="benchmark-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Episodes Generated:</span>
+                        <span class="stat-value">${data.length}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Success Rate:</span>
+                        <span class="stat-value">${Math.round((data.filter(ep => ep !== null).length / data.length) * 100)}%</span>
+                    </div>
+                </div>
+            `;
+        }
+    },
+
     Init: function() {
         document.getElementById("hostInputField").value = window.location.origin;
         this.UpdateLLMList();
@@ -203,6 +344,8 @@ PrepareFunctions = {
         document.getElementById("resetLevelBtn").addEventListener('click', this.onResetLevel);
         document.getElementById("promptSendBtn").addEventListener('click', this.onSubmitPrompt);
         document.getElementById("llmSelectionRefreshBtn").addEventListener('click', this.UpdateLLMList);
+        document.getElementById("autoSingleBtn").addEventListener('click', this.onAutoSingle);
+        document.getElementById("autoMasBtn").addEventListener('click', this.onAutoMas);
     }
 }
 

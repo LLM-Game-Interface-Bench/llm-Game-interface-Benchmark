@@ -381,7 +381,7 @@ class EpisodeService:
                                     'goal_pos': game_response.goal_pos
                                 }
                                 
-                                scores_data = self.calculate_scores(script_info, game_state, last_position)
+                                scores_data = calculate_scores(script_info, game_state, last_position, {"x": 4, "y": 4})
                                 
                                 # Episode 생성 및 저장
                                 episode = Episode(
