@@ -7,12 +7,10 @@ class EpisodeBase(BaseModel):
     plan: Optional[str] = None
     token: Optional[int] = None
     generation_time: float
-
     multi_agent_system: Optional[bool] = None
     plan_model: Optional[str] = None
     validation_model: Optional[str] = None
     script_model: Optional[str] = None
-
     game_state: Dict[str, Any]
     scripts: str
     last_position: Optional[Dict[str, int]] = None

@@ -55,16 +55,10 @@ async def get_models():
 
 
 @router.post("/game-script", response_model=GameResponse)
-async def generate_game_script(request: MasModelSpecificRequest):
-    """게임 스크립트 생성 (MAS 사용)"""
+async def generate_game_script(request: GameRequest):
+    """게임 스크립트 생성 (기존 방식)"""
     try:
-        # 게임 요청 검증
-        GameStateService.validate_game_request(request)
-
-        # GameRequest에 game_state가 있으므로 직접 사용
-        # MAS 실행 (plan → validate 루프 → script)
-        return await llm_service.mas_generate(request)
-
+        return await llm_service.generate_game_script(request)
     except Exception as e:
         print(str(e))
         raise HTTPException(status_code=500, detail=str(e))

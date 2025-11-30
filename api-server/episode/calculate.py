@@ -163,10 +163,10 @@ def calculate_scores(script_info: dict, game_state: GameState, last_position: di
     
     # Weighted final score
     final_score = (
-        predict_score * 0.45 +
-        distance_score * 0.2 +
+        predict_score * 0.7 +
+        distance_score * 0.1 +
         token_efficiency * 0.1 +
-        time_efficiency * 0.25
+        time_efficiency * 0.1
     )
     
     return {
