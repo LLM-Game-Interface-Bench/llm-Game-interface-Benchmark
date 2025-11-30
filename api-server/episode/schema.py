@@ -67,6 +67,10 @@ class AutoBenchmarkRequest(BaseModel):
     predict_move: List[Union[dict,str]]
     multi_agent_system: bool = True
     provider_model_pairs: List[ProviderModelPair]
+    # Three lists representing model pools for each node:
+    # [plan_pool_indices, validate_pool_indices, script_pool_indices]
+    # Each list contains indices pointing to provider_model_pairs entries
+    node_pools: Optional[List[List[int]]] = None
     execution_count: int = 1
     map_index: int = 1
 

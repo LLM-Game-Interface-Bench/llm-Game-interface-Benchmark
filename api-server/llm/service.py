@@ -453,9 +453,9 @@ class LLMService:
         goal_pos = None
         for row_idx, row in enumerate(game_request.game_state.map.data[0]):
             if 2 in row:
-                player_pos = (row_idx, row.index(2))
+                player_pos = (row.index(2),row_idx)
             if 3 in row:
-                goal_pos = (row_idx, row.index(3))
+                goal_pos = (row.index(3),row_idx)
         
         print(f"\n[LangGraph] 최종 결과 - 검증 실패 횟수: {final_state['total_fail_count']}개")
         

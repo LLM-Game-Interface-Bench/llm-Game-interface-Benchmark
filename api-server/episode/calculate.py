@@ -116,15 +116,17 @@ def calculate_scores(script_info: dict, game_state: GameState, last_position: di
     goal_pos = script_info['goal_pos']
     init_pos = script_info['player_pos']
     
-    # Convert positions to tuple format for A*
-    start_tuple = (init_pos[0], init_pos[1]) if isinstance(init_pos, (list, tuple)) else (init_pos['x'], init_pos['y'])
-    goal_tuple = (goal_pos[0], goal_pos[1]) if isinstance(goal_pos, (list, tuple)) else (goal_pos['x'], goal_pos['y'])
-    last_tuple = tuple(last_position.values())
+    # Convert positions to tuple format for A* (row, col)
+    # Input positions are in (col, row) format, need to swap for A*
+    start_tuple = (init_pos[1], init_pos[0])  # swap col,row to row,col
+    goal_tuple = (goal_pos[1], goal_pos[0])  # swap col,row to row,col
+    # last_position is {'x': col, 'y': row}, convert to (row, col)
+    last_tuple = (last_position['y'], last_position['x'])
     
     # Handle predict parameter
     if isinstance(predict, dict):
         # For dict: measure manhattan distance between last_position and predict
-        predict_tuple = (predict['x'], predict['y'])
+        predict_tuple = (predict['y'], predict['x'])
         manhattan_dist = abs(last_tuple[0] - predict_tuple[0]) + abs(last_tuple[1] - predict_tuple[1])
         max_dist = len(game_state.map.data[0]) + len(game_state.map.data[0][0])
         predict_score = max(0, 1.0 - (manhattan_dist / max_dist))
@@ -157,14 +159,14 @@ def calculate_scores(script_info: dict, game_state: GameState, last_position: di
     token_efficiency = max(0, 1.0 - (script_info['token'] / 10000))
 
     # Time efficiency score
-    time_efficiency = max(0, 1.0 - (script_info['generation_time'] / 30))
+    time_efficiency = max(0, 1.0 - (script_info['generation_time'] / 100))
     
     # Weighted final score
     final_score = (
-        predict_score * 0.4 +
-        distance_score * 0.25 +
-        token_efficiency * 0.2 +
-        time_efficiency * 0.15
+        predict_score * 0.45 +
+        distance_score * 0.2 +
+        token_efficiency * 0.1 +
+        time_efficiency * 0.25
     )
     
     return {

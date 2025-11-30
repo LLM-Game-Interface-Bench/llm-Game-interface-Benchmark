@@ -330,123 +330,172 @@ class EpisodeService:
     async def auto_benchmark(self, request: AutoBenchmarkRequest) -> AutoBenchmarkResponse:
 
         try:
-            # Define constrained model pairs
-            plan_validate_pairs = [
-                {"provider": "gemini-text", "model": "gemini-2.5-pro"},
-                {"provider": "aws-bedrock-text", "model": "us.anthropic.claude-sonnet-4-20250514-v1:0"},
-                {"provider": "azure-other-text", "model": "grok-3"}
-            ]
+            # Use dynamic provider_model_pairs or fallback to hardcoded pairs
+            if request.node_pools and len(request.provider_model_pairs) > 0:
+                # Dynamic mode: use node_pools to generate combinations
+                print(f"[DEBUG] Raw node_pools: {request.node_pools}")
+                print(f"[DEBUG] Type of node_pools: {type(request.node_pools)}")
+                
+                try:
+                    plan_pool, validate_pool, script_pool = request.node_pools
+                    print(f"[DEBUG] plan_pool: {plan_pool}, type: {type(plan_pool)}")
+                    print(f"[DEBUG] validate_pool: {validate_pool}, type: {type(validate_pool)}")
+                    print(f"[DEBUG] script_pool: {script_pool}, type: {type(script_pool)}")
+                    
+                    # Ensure pools are lists
+                    if not isinstance(plan_pool, (list, tuple)):
+                        plan_pool = [plan_pool]
+                    if not isinstance(validate_pool, (list, tuple)):
+                        validate_pool = [validate_pool]
+                    if not isinstance(script_pool, (list, tuple)):
+                        script_pool = [script_pool]
+                    
+                    # Generate all combinations from pools
+                    combinations = []
+                    for plan_idx in plan_pool:
+                        for validate_idx in validate_pool:
+                            for script_idx in script_pool:
+                                combinations.append((plan_idx, validate_idx, script_idx))
+                except Exception as pool_error:
+                    print(f"[ERROR] Failed to parse node_pools: {pool_error}")
+                    raise Exception(f"Invalid node_pools format: {pool_error}")
+                
+                total_combinations = len(combinations)
+                print(f"[AUTO BENCHMARK] Using dynamic provider-model pools")
+                print(f"[AUTO BENCHMARK] Available pairs: {len(request.provider_model_pairs)}")
+                print(f"[AUTO BENCHMARK] Plan pool: {plan_pool}")
+                print(f"[AUTO BENCHMARK] Validate pool: {validate_pool}")
+                print(f"[AUTO BENCHMARK] Script pool: {script_pool}")
+                print(f"[AUTO BENCHMARK] All combinations: {combinations}")
+                print(f"[AUTO BENCHMARK] Generated combinations: {len(combinations)}")
+            else:
+                # Fallback mode: use hardcoded pairs
+                plan_validate_pairs=[
+                    {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"}
+                ]
+                script_pairs=[
+                    {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"}
+                ]
+                
+                from .schema import ProviderModelPair
+                plan_validate_objs = [ProviderModelPair(**pair) for pair in plan_validate_pairs]
+                script_objs = [ProviderModelPair(**pair) for pair in script_pairs]
+                
+                # Generate all combinations
+                combinations = []
+                for plan_idx in range(len(plan_validate_objs)):
+                    for validate_idx in range(len(plan_validate_objs)):
+                        for script_idx in range(len(script_objs)):
+                            combinations.append((plan_idx, validate_idx, script_idx))
+                
+                # Use hardcoded pairs as provider_model_pairs
+                request.provider_model_pairs = plan_validate_objs + script_objs
+                total_combinations = len(combinations)
+                print(f"[AUTO BENCHMARK] Using fallback hardcoded pairs")
+                print(f"[AUTO BENCHMARK] Generated combinations: {len(combinations)}")
             
-            script_pairs = [
-                {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"},
-                {"provider": "azure-openai-text", "model": "gpt-4o"}
-            ]
-            
-            # Convert to ProviderModelPair objects
-            from .schema import ProviderModelPair
-            plan_validate_objs = [ProviderModelPair(**pair) for pair in plan_validate_pairs]
-            script_objs = [ProviderModelPair(**pair) for pair in script_pairs]
-            
-            # Calculate total combinations: plan * validate * script
-            total_combinations = len(plan_validate_objs) * len(plan_validate_objs) * len(script_objs)
             total_executions = len(request.user_prompts) * total_combinations * request.execution_count
             completed_executions = 0
             created_episode_ids = []
-        
-            print(f"[AUTO BENCHMARK] Starting constrained benchmark")
+            
             print(f"[AUTO BENCHMARK] Prompts: {len(request.user_prompts)}")
-            print(f"[AUTO BENCHMARK] Plan/Validate pairs: {len(plan_validate_objs)}")
-            print(f"[AUTO BENCHMARK] Script pairs: {len(script_objs)}")
             print(f"[AUTO BENCHMARK] Total combinations per prompt: {total_combinations}")
             print(f"[AUTO BENCHMARK] Total executions: {total_executions}")
         
             # 게임 상태 가져오기
             game_state = await self._get_game_state(request.map_index)
         
-            # 제한된 조합 테스트
-            for user_prompt in request.user_prompts:
-                for plan_pair in plan_validate_objs:
-                    for validate_pair in plan_validate_objs:
-                        for script_pair in script_objs:
-                            for execution_num in range(request.execution_count):
-                                try:
-                                    print(f"[AUTO BENCHMARK] Executing {completed_executions + 1}/{total_executions}")
-                                    print(f"Prompt: {user_prompt}")
-                                    print(f"Plan: {plan_pair.provider}/{plan_pair.model}")
-                                    print(f"Validate: {validate_pair.provider}/{validate_pair.model}")
-                                    print(f"Script: {script_pair.provider}/{script_pair.model}")
+            # Dynamic combination testing
+            for set in (list(x) for x in zip(request.user_prompts, request.predict_move)):
+                for combination in combinations:
+                    plan_idx, validate_idx, script_idx = combination
+                    
+                    # Get provider-model pairs from indices and ensure they are objects
+                    from .schema import ProviderModelPair
+                    
+                    plan_pair = request.provider_model_pairs[plan_idx]
+                    validate_pair = request.provider_model_pairs[validate_idx]
+                    script_pair = request.provider_model_pairs[script_idx]
+                    
+                    for execution_num in range(request.execution_count):
+                        try:
+                            print(f"[AUTO BENCHMARK] Executing {completed_executions + 1}/{total_executions}")
+                            print(f"Prompt: {set[0]}")
+                            print(f"Plan: {plan_pair.provider}/{plan_pair.model}")
+                            print(f"Validate: {validate_pair.provider}/{validate_pair.model}")
+                            print(f"Script: {script_pair.provider}/{script_pair.model}")
 
-                                    # MasModelSpecificRequest 생성 (각 노드별 provider-model 지정)
-                                    mas_request = MasModelSpecificRequest(
-                                        user_prompt=user_prompt,
-                                        game_state=game_state,
-                                        plan_provider=plan_pair.provider,
-                                        plan_model=plan_pair.model,
-                                        validation_provider=validate_pair.provider,
-                                        validation_model=validate_pair.model,
-                                        script_provider=script_pair.provider,
-                                        script_model=script_pair.model
-                                    )
+                            # MasModelSpecificRequest 생성 (각 노드별 provider-model 지정)
+                            mas_request = MasModelSpecificRequest(
+                                user_prompt=set[0],
+                                game_state=game_state,
+                                plan_provider=plan_pair.provider,
+                                plan_model=plan_pair.model,
+                                validation_provider=validate_pair.provider,
+                                validation_model=validate_pair.model,
+                                script_provider=script_pair.provider,
+                                script_model=script_pair.model
+                            )
                                 
-                                    # MAS 호출
-                                    response = await self._call_mas_gen(mas_request)
+                            # MAS 호출
+                            response = await self._call_mas_gen(mas_request)
                                 
-                                    # 스크립트 실행
-                                    last_position = await self._execute_script(response.script, request.map_index)
+                            # 스크립트 실행
+                            last_position = await self._execute_script(response.script, request.map_index)
                                 
-                                    if last_position is not None:
-                                        # 점수 계산을 위한 script_info 생성
-                                        script_info = {
-                                            'prompt': user_prompt,
-                                            'script': response.script,
-                                            'plan': response.plan,
-                                            'token': response.totalTokenCount,
-                                            'generation_time': response.process_time,
-                                            'player_pos': response.player_pos,
-                                            'goal_pos': response.goal_pos,
-                                            'fail_count': getattr(response, 'fail_count', 0)
-                                        }
+                            if last_position is not None:
+                                # 점수 계산을 위한 script_info 생성
+                                script_info = {
+                                    'prompt': set[0],
+                                    'script': response.script,
+                                    'plan': response.plan,
+                                    'token': response.totalTokenCount,
+                                    'generation_time': response.process_time,
+                                    'player_pos': response.player_pos,
+                                    'goal_pos': response.goal_pos,
+                                    'fail_count': getattr(response, 'fail_count', 0)
+                                }
                                     
-                                        # Use first predict_move or last_position as fallback
-                                        predict = request.predict_move[0]
-                                        scores_data = calculate_scores(script_info, game_state, last_position, predict)
+                                # Use first predict_move or last_position as fallback
+                                predict = set[1]
+                                scores_data = calculate_scores(script_info, game_state, last_position, predict)
                                     
-                                        # Episode 생성 및 저장
-                                        episode = Episode(
-                                            user_prompt=user_prompt,
-                                            plan=response.plan,
-                                            token=response.totalTokenCount,
-                                            generation_time=response.process_time,
-                                            multi_agent_system=request.multi_agent_system,
-                                            plan_model=plan_pair.model,
-                                            validation_model=validate_pair.model,
-                                            script_model=script_pair.model,
-                                            game_state=game_state.model_dump(),
-                                            scripts=response.script,
-                                            last_position=last_position,
-                                            success=scores_data['success'],
-                                            distance_score=scores_data['distance_score'],
-                                            token_score=scores_data['token_score'],
-                                            time_score=scores_data['time_score'],
-                                            score=scores_data['score'],
-                                            fail_count=script_info['fail_count'],
-                                            map_index=request.map_index
-                                        )
-                                        self.db.add(episode)
-                                        self.db.commit()
-                                        self.db.refresh(episode)
-                                        created_episode_ids.append(episode.id)
+                                # Episode 생성 및 저장
+                                episode = Episode(
+                                    user_prompt=set[0],
+                                    plan=response.plan,
+                                    token=response.totalTokenCount,
+                                    generation_time=response.process_time,
+                                    multi_agent_system=request.multi_agent_system,
+                                    plan_model=plan_pair.model,
+                                    validation_model=validate_pair.model,
+                                    script_model=script_pair.model,
+                                    game_state=game_state.model_dump(),
+                                    scripts=response.script,
+                                    last_position=last_position,
+                                    success=scores_data['success'],
+                                    distance_score=scores_data['distance_score'],
+                                    token_score=scores_data['token_score'],
+                                    time_score=scores_data['time_score'],
+                                    score=scores_data['score'],
+                                    fail_count=script_info['fail_count'],
+                                    map_index=request.map_index
+                                )
+                                self.db.add(episode)
+                                self.db.commit()
+                                self.db.refresh(episode)
+                                created_episode_ids.append(episode.id)
                                     
-                                        print(f"Episode created successfully with ID: {episode.id}")
-                                    else:
-                                        print(f"Script execution failed")
+                                print(f"Episode created successfully with ID: {episode.id}")
+                            else:
+                                print(f"Script execution failed")
                                 
-                                    completed_executions += 1
+                            completed_executions += 1
                                 
-                                except Exception as e:
-                                    print(f"[ERROR] Execution failed: {str(e)}")
-                                    completed_executions += 1
-                                    continue
+                        except Exception as e:
+                            print(f"[ERROR] Execution failed: {str(e)}")
+                            completed_executions += 1
+                            continue
         
             return AutoBenchmarkResponse(
                 total_combinations=total_combinations,
