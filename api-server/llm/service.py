@@ -528,9 +528,9 @@ class LLMService:
         goal_pos = None
         for row_idx, row in enumerate(game_request.game_state.map.data[0]):
             if 2 in row:
-                player_pos = (row.index(2),row_idx)
+                player_pos = (row_idx, row.index(2))
             if 3 in row:
-                goal_pos = (row.index(3),row_idx)
+                goal_pos = (row_idx, row.index(3))
         
         print(f"\n[LangGraph] 최종 결과 - 검증 실패 횟수: {final_state['total_fail_count']}개")
         
@@ -626,7 +626,6 @@ class LLMService:
         except Exception as e:
             return {"status": "unhealthy", "error": str(e)}
 
-
     async def generate_game_script(self, request: GameRequest) -> GameResponse:
         """게임 스크립트 생성 (기존 방식)"""
         import time
@@ -637,6 +636,12 @@ class LLMService:
         
         # 게임 요청 검증
         GameStateService.validate_game_request(request)
+        
+        # DEBUG: Single Agent 입력 로깅
+        print(f"\n[DEBUG] Single Agent 입력:")
+        print(f"Model: {request.target_llm_model or 'gemini-2.0-flash-lite'}")
+        print(f"Provider: {request.target_llm_provider or 'gemini-text'}")
+        print(f"User Prompt: {request.user_prompt[:100]}...")
         
         # 체계적인 프롬프트 구성
         message_content = get_system_prompt() + "\n\n"
@@ -666,6 +671,14 @@ Map Encoding:
         # 사용자 요청 추가
         message_content += f"\n## USER REQUEST\n{request.user_prompt}"
         
+        print(f"Message Length: {len(message_content)} characters")
+        
+        # DEBUG: Single Agent 전체 프롬프트 로깅
+        print(f"\n[DEBUG] Single Agent 전체 프롬프트:")
+        print("=" * 100)
+        print(message_content)
+        print("=" * 100)
+        
         llm_request = LLMRequest(
             messages=[LLMMessage(role="user", content=message_content)],
             model_id=request.target_llm_model or "gemini-2.0-flash-lite",
@@ -691,6 +704,19 @@ Map Encoding:
             final_script = llm_response.response
             final_plan = ""
         
+        # DEBUG: Single Agent 출력 로깅
+        print(f"\n[DEBUG] Single Agent 출력:")
+        print(f"Generated Script: {final_script}")
+        print(f"Generated Plan: {final_plan}")
+        print(f"Process Time: {process_time:.2f}초")
+        print(f"Tokens: {llm_response.usageMetadata.totalTokenCount}개")
+        
+        # DEBUG: Single Agent LLM 원본 응답 로깅
+        print(f"\n[DEBUG] Single Agent LLM 원본 응답:")
+        print("=" * 100)
+        print(llm_response.response)
+        print("=" * 100)
+        
         # player_pos와 goal_pos 추출
         player_pos = None
         goal_pos = None
@@ -713,7 +739,7 @@ Map Encoding:
             player_pos=player_pos,
             goal_pos=goal_pos,
         )
-
+    
     async def get_available_models(self) -> Dict[str, List[str]]:
         '''사용가능한 LLM모델 조회'''
         result = {}
