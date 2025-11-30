@@ -3,7 +3,8 @@ import httpx
 
 async def test_episode_auto():
     """Test episode/auto API with 4 prompts and random provider-model pairs"""
-    
+
+    #URL need to be changed
     base_url = "http://localhost:8000"
     
     # Test prompts
@@ -21,14 +22,7 @@ async def test_episode_auto():
     # TODO: Replace with actual valid provider-model pairs
     # You need to manually add the real combinations here
     provider_model_pairs = [
-        {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"},
-        {"provider": "gemini-text", "model": "gemini-2.5-flash"},
-        {"provider": "gemini-text", "model": "gemini-2.5-pro"},
-        {"provider": "aws-bedrock-text", "model": "us.anthropic.claude-sonnet-4-20250514-v1:0"},
-        {"provider": "aws-bedrock-text", "model": "us.anthropic.claude-opus-4-20250514-v1:0"},
-        {"provider": "azure-openai-text", "model": "gpt-4o"},
-        {"provider": "azure-openai-text", "model": "gpt-5-chat"},
-        {"provider": "azure-other-text", "model": "grok-3"}
+        {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"}
         # Add more valid pairs here based on your available models
     ]
     
@@ -44,6 +38,11 @@ async def test_episode_auto():
             print("Please enter a valid integer.")
             
     print(f"\nTesting episode/auto API with map 1...")
+    print(f"Prompts: {test_prompts}")
+    print(f"Available provider-model pairs: {len(provider_model_pairs)}")
+    print(f"Total combinations per prompt: {len(provider_model_pairs) ** 3}")
+    print(f"Total executions: {len(test_prompts) * (len(provider_model_pairs) ** 3)}")
+    print("-" * 50)
     
     # Create request payload
     payload = {
@@ -51,13 +50,12 @@ async def test_episode_auto():
         "predict_move": target_movements,
         "multi_agent_system": True,
         "provider_model_pairs": provider_model_pairs,
-        "node_pools":[[2,3,6,7], [2,3,6,7], [0,5]],
         "execution_count": exec_count,
         "map_index": 1
     }
     
     try:
-        async with httpx.AsyncClient(timeout=10000000) as client:
+        async with httpx.AsyncClient(timeout=10000000) as client:  # 5 minute timeout
             response = await client.post(
                 f"{base_url}/episodes/auto",
                 json=payload,

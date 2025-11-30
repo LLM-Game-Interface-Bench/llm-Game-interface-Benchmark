@@ -350,9 +350,8 @@ PrepareFunctions = {
         document.getElementById("resetLevelBtn").addEventListener('click', this.onResetLevel);
         document.getElementById("promptSendBtn").addEventListener('click', this.onSubmitPrompt);
         document.getElementById("llmSelectionRefreshBtn").addEventListener('click', this.UpdateLLMList);
-        // Removed direct API call event listeners - now handled by configuration modals
-        // document.getElementById("autoSingleBtn").addEventListener('click', this.onAutoSingle);
-        // document.getElementById("autoMasBtn").addEventListener('click', this.onAutoMas);
+        document.getElementById("autoSingleBtn").addEventListener('click', this.onAutoSingle);
+        document.getElementById("autoMasBtn").addEventListener('click', this.onAutoMas);
     }
 }
 
