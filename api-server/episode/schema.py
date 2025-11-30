@@ -7,13 +7,13 @@ class EpisodeBase(BaseModel):
     user_prompt: Optional[str] = None
     plan: Optional[str] = None
     token: Optional[int] = None
-    generation_time: Optional[float] = None
+    generation_time: float
     multi_agent_system: Optional[bool] = None
     plan_model: Optional[str] = None
     validation_model: Optional[str] = None
     script_model: Optional[str] = None
-    game_state: Optional[Dict[str, Any]] = None
-    scripts: Optional[str] = None
+    game_state: Dict[str, Any]
+    scripts: str
     last_position: Optional[Dict[str, int]] = None
     success: Optional[float] = None
     distance_score: Optional[float] = None
@@ -43,12 +43,11 @@ class ProviderModelPair(BaseModel):
 class AutoBenchmarkRequest(BaseModel):
     user_prompts: List[str]
     multi_agent_system: bool = True
-    plan_models: List[str]
-    plan_providers: List[str]
-    validation_models: List[str]
-    validation_providers: List[str]
-    script_models: List[str]
-    script_providers: List[str]
+    provider_model_pairs: List[ProviderModelPair]
+    # Three lists representing model pools for each node:
+    # [plan_pool_indices, validate_pool_indices, script_pool_indices]
+    # Each list contains indices pointing to provider_model_pairs entries
+    node_pools: Optional[List[List[int]]] = None
     execution_count: int = 1
     map_index: int = 1
 
