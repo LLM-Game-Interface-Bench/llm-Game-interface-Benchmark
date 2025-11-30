@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
 from .entity import Episode
-from .schema import EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest, GamePlan, AutoBenchmarkRequest, AutoBenchmarkResponse
+from .schema import EpisodeCreate, AutoBenchmarkRequest, AutoBenchmarkResponse
 from common.config import TEST_SERVER_URLS
 from common.schemas.game_request import GameRequest, GameState, MapData, MasModelSpecificRequest
 from common.schemas.game_response import GameResponse
@@ -30,146 +30,6 @@ class EpisodeService:
         if not db_episode:
             raise HTTPException(status_code=404, detail="Episode not found")
         return db_episode
-    
-    async def generate_prompts(self, request: EpisodeGenerateRequest) -> EpisodeGenerateResponse:
-        """8001 포트에서 게임 상태를 가져와 프롬프트 10개 생성"""
-        try:
-            # 게임 상태 가져오기
-            game_state = await self._get_game_state()
-            
-            # 프롬프트 생성을 위한 특별한 요청
-            prompt_generation_request = GameRequest(
-                user_prompt='''
-                This is API call for generating prompts. This call shares the codes for making scripts, so you should ignore the commands that order you to generate movement scripts.
-                Based on this game situation, generate 10 different natural language commands that a player might use to navigate and complete objectives.           
-                Each command should be a simple, actionable instruction. Return only the natural prompt, one per line, without numbers or formatting.
-                
-                ''',
-                game_state=game_state,
-                target_llm_model=request.target_llm_model
-            )
-            
-            # LLM Controller 호출
-            response = await self._call_llm_game_script(prompt_generation_request)
-            
-            # 응답에서 프롬프트 리스트 추출
-            generated_prompts = self._parse_prompts_from_script(response.script)
-            
-            return EpisodeGenerateResponse(generated_prompts=generated_prompts)
-            
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"프롬프트 생성 실패: {str(e)}")
-
-    async def generate_scripts_from_prompts(self, request: EpisodeGenerateScriptsRequest) -> List[Union[Episode, None]]:
-        """각 프롬프트에 대해 스크립트 생성 후 8001 포트로 실행하여 Episode 생성"""
-        try:
-            print(f"[DEBUG] Starting script generation with model: {request.target_llm_model}")
-            game_state = await self._get_game_state(request.map_index)
-            
-            # 1단계: 모든 프롬프트에 대해 스크립트 생성
-            script_responses = []
-            for i, prompt in enumerate(request.prompts, 1):
-                try:
-                    print(f"[DEBUG] Processing prompt {i}/{len(request.prompts)}: '{prompt}'")
-                    script_start_time = time.time()
-                    
-                    # GameRequest 생성
-                    game_request = GameRequest(
-                        user_prompt=prompt,
-                        game_state=game_state,
-                        target_llm_provider = request.target_llm_provider,
-                        target_llm_model=request.target_llm_model
-                    )
-                    
-                    # LLM Controller 호출
-                    response = await self._call_llm_game_script(game_request)
-     
-                    # 생성된 스크립트 로그 출력
-                    print(f"[Script Generation {i}/{len(request.prompts)}] Generated script for prompt: '{prompt}'")
-                    print(f"Generated script: {response.script}")
-                    print(f"Script generation time: {response.process_time:.2f}s")
-                    print("=" * 50)
-                    
-                    # 스크립트 정보 저장
-                    script_responses.append({
-                        'prompt': prompt,
-                        'script': response.script,
-                        'plan': response.plan,
-                        'token': response.totalTokenCount,
-                        'generation_time': response.process_time,
-                        'player_pos':response.player_pos,
-                        'goal_pos':response.goal_pos,
-                        'fail_count': getattr(response, 'fail_count', 0)
-                    })
-                    
-                except Exception as script_error:
-                    print(f"[ERROR] Script generation failed for prompt {i}: '{prompt}'")
-                    print(f"[ERROR] Model: {request.target_llm_model}")
-                    print(f"[ERROR] Error type: {type(script_error).__name__}")
-                    print(f"[ERROR] Error message: {str(script_error)}")
-                    print(f"[ERROR] Full traceback:")
-                    import traceback
-                    traceback.print_exc()
-                    print("=" * 50)
-                    raise script_error  # 재발생시켜 상위에서 처리
-            
-            # 2단계: 생성된 스크립트들을 각각 실행하여 Episode 생성
-            episodes = []
-            for i, script_info in enumerate(script_responses, 1):
-                print(f"[Script Execution {i}/{len(script_responses)}] Executing script for prompt: '{script_info['prompt']}'")
-                
-                # 8001 포트로 스크립트 실행 요청
-                last_position = await self._execute_script(script_info['script'], request.map_index)
-                
-                scores_data = calculate_scores(script_info, game_state, last_position, last_position)
-
-                if last_position is not None:
-                    # Episode 생성 및 데이터베이스 저장
-                    episode = Episode(
-                        user_prompt=script_info['prompt'],
-                        plan=script_info['plan'],
-                        token=script_info['token'],
-                        generation_time=script_info['generation_time'],
-                        multi_agent_system=False,
-                        plan_model=request.target_llm_model,
-                        validation_model=request.target_llm_model,
-                        script_model=request.target_llm_model,
-                        game_state=game_state.model_dump(),
-                        scripts=script_info['script'],
-                        last_position=last_position,
-                        success=scores_data['success'],
-                        distance_score=scores_data['distance_score'],
-                        token_score=scores_data['token_score'],
-                        time_score=scores_data['time_score'],
-                        score=scores_data['score'],
-                        fail_count=script_info['fail_count'],
-                        map_index=request.map_index
-                    )
-                    self.db.add(episode)
-                    self.db.commit()
-                    self.db.refresh(episode)
-                    episodes.append(episode)
-                    print(f"Episode created successfully with last_position: {last_position}")
-                else:
-                    episodes.append(None)
-                    print("Episode creation failed - script execution returned None")
-                
-                print("-" * 30)
-            
-            # Generate CSV file after completion
-            #self.export_episodes_to_csv(episodes, request.target_llm_model)
-            return episodes
-            
-        except Exception as e:
-            print(f"[CRITICAL ERROR] Episode generation completely failed")
-            print(f"[CRITICAL ERROR] Model: {request.target_llm_model}")
-            print(f"[CRITICAL ERROR] Error type: {type(e).__name__}")
-            print(f"[CRITICAL ERROR] Error message: {str(e)}")
-            print(f"[CRITICAL ERROR] Full traceback:")
-            import traceback
-            traceback.print_exc()
-            raise HTTPException(status_code=500, detail=f"Episode 생성 실패 (Model: {request.target_llm_model}): {str(e)}")
-            
 
     async def _get_game_state(self, map_number: int = 1) -> GameState:
         """8001 포트에서 게임 상태 가져오기"""
@@ -244,30 +104,39 @@ class EpisodeService:
 
     async def _execute_script(self, script: str, map_index: int) -> Optional[dict]:
         """스크립트를 8001 포트로 전송하여 실행 결과 받기"""
+        print(f"[DEBUG] Executing script on map {map_index}: {script[:100]}...")
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 for url in TEST_SERVER_URLS:
                     try:
+                        print(f"[DEBUG] Trying URL: {url}/simulate")
                         response = await client.post(
                             f"{url}/simulate",
                             json={"script": script, "map_index": map_index},
                             headers={"Content-Type": "application/json"}
                         )
+                        print(f"[DEBUG] Response status: {response.status_code}")
                         response.raise_for_status()
                         result = response.json()
+                        print(f"[DEBUG] Response result: {result}")
                         
                         # {"x": int, "y": int} 형태 검증
                         if isinstance(result, dict) and "x" in result and "y" in result:
+                            print(f"[DEBUG] Valid position result: {result}")
                             return result
                         else:
+                            print(f"[DEBUG] Invalid result format: {result}")
                             return None
                             
-                    except Exception:
+                    except Exception as e:
+                        print(f"[DEBUG] Failed to execute script on {url}: {str(e)}")
                         continue
                         
+                print(f"[DEBUG] All URLs failed for script execution")
                 return None  # 모든 URL 시도 실패
                 
-        except Exception:
+        except Exception as e:
+            print(f"[DEBUG] Script execution error: {str(e)}")
             return None
 
     def _parse_prompts_from_script(self, script: str) -> List[str]:
@@ -332,8 +201,8 @@ class EpisodeService:
         
         return output.getvalue()
 
-    async def auto_benchmark(self, request: AutoBenchmarkRequest) -> AutoBenchmarkResponse:
-
+    async def auto_benchmark_mas(self, request: AutoBenchmarkRequest) -> AutoBenchmarkResponse:
+        """MAS 자동 벤치마킹 시스템"""
         try:
             # Use dynamic provider_model_pairs or fallback to hardcoded pairs
             if request.node_pools and len(request.provider_model_pairs) > 0:
@@ -625,7 +494,8 @@ class EpisodeService:
     async def _call_mas_gen(self, mas_request: MasModelSpecificRequest) -> GameResponse:
         """MAS 생성 API 호출"""
         try:
-            async with httpx.AsyncClient(timeout=100.0) as client:
+            # 타임 아웃 200초로 확장 ( gemini-pro 사용시 오래걸릴 경우 대비 )
+            async with httpx.AsyncClient(timeout=200.0) as client:
                 response = await client.post(
                     "http://localhost:8000/llm/mas-gen",
                     json=mas_request.model_dump(),
