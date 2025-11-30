@@ -36,12 +36,6 @@ Return ONLY a raw JSON object:
   "totalTokenCount": 0
 }
 
-## COORDINATE EXAMPLES
-- Moving RIGHT: (2,3) -> (3,3) [col+1, same row]
-- Moving LEFT: (3,2) -> (2,2) [col-1, same row] 
-- Moving DOWN: (2,3) -> (2,4) [same col, row+1]
-- Moving UP: (2,3) -> (2,2) [same col, row-1]
-
 ## EXAMPLE PLAN FORMAT
 "Start(1,4,tile:2) -> R to (2,4,tile:0) -> R to (3,4,tile:0) -> U to (3,3,tile:0)"
 

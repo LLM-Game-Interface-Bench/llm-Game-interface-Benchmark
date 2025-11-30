@@ -51,13 +51,17 @@ def read_episode(episode_id: int, db: Session = Depends(get_db)):
     episode_service = EpisodeService(db)
     return episode_service.get_episode_by_id(episode_id)
 
-
-@router.post("/auto/mas", response_model=AutoBenchmarkResponse)
-async def auto_benchmark_mas(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
-    """MAS 자동 벤치마킹 시스템 (멀티에이전트)"""
+@router.post("/generate", response_model=EpisodeGenerateResponse)
+async def generate_episode_prompts(request: EpisodeGenerateRequest, db: Session = Depends(get_db)):
+    """게임 상태 기반 프롬프트 10개 생성"""
     episode_service = EpisodeService(db)
-    return await episode_service.auto_benchmark_mas(request)
+    return await episode_service.generate_prompts(request)
 
+@router.post("/generate-scripts", response_model=List[Union[Episode, None]])
+async def generate_episode_scripts(request: EpisodeGenerateScriptsRequest, db: Session = Depends(get_db)):
+    """프롬프트 리스트로 Episode 생성 (실행 결과 포함)"""
+    episode_service = EpisodeService(db)
+    return await episode_service.generate_scripts_from_prompts(request)
 
 @router.post("/auto/mas", response_model=AutoBenchmarkResponse)
 async def auto_benchmark_mas(request: AutoBenchmarkRequest, db: Session = Depends(get_db)):
