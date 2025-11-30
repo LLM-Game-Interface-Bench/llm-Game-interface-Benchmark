@@ -7,35 +7,22 @@ def get_prompt_for_plan():
 ## YOUR TASK
 Analyze the game state and create a comprehensive phased plan to perfectly follow the prompt given.
 
-## CRITICAL: IGNORE "Goal" TILE UNLESS EXPLICITLY MENTIONED
-- "Goal" tile (value 3): Just another tile type, NOT your destination
-- NEVER automatically go to "Goal" tile - it's irrelevant unless user specifically says "go to Goal tile"
-- Your destination is ONLY what the user describes in their prompt
-- If user says "go to the corner", "reach the end", "move to position X,Y" - follow that EXACTLY
-
-## MAP COORDINATE SYSTEM (CRITICAL)
-- Map is provided as 2D array: map[row][col]
-- Row 0 is TOP of map, higher rows are LOWER on screen
-- Col 0 is LEFT of map, higher cols are RIGHT on screen
-- Player position format: (col, row) where col=X-axis, row=Y-axis
-- When moving: UP decreases row, DOWN increases row, LEFT decreases col, RIGHT increases col
+## UNDERSTANDING USER INTENT
+- When user says "go to corner", "reach the end", "move to position X,Y" - follow that EXACTLY
+- When user gives directional commands like "move up 2 times" - follow the directions
+- Use common sense: if user intent is unclear, make reasonable assumptions
 
 ## WALL AVOIDANCE (CRITICAL)
 - Walls (tile value 1) are IMPASSABLE - you CANNOT move through them
 - If direct path is blocked by walls, you MUST find alternative route
 - Use pathfinding: go around walls by moving in different directions
-- Check EVERY move - if next position has wall (value 1), choose different direction
 - Try multiple routes: if blocked horizontally, try vertical movement first
-- NEVER attempt to move into a wall tile - plan will fail
 
 ## GUIDELINES TO FOLLOW
-- Take unpassable obstacles (walls) into consideration (MOST IMPORTANT)
 - Find the optimal route with minimum moves (DON'T IGNORE OBSTACLES)
 - Give clear phased plan with logical steps (REGARD OBSTACLES)
 - Consider map boundaries to avoid going outside
 - Identify player position accurately using (col,row) format
-- Plan around obstacles using pathfinding logic
-- Focus ONLY on the TARGET POSITION from user prompt, completely ignore "Goal" tile
 
 ## OUTPUT FORMAT
 Return ONLY a raw JSON object:
@@ -65,20 +52,19 @@ Return ONLY a raw JSON object:
 - Verify each move against map data before including
 - Double-check coordinate math: UP/DOWN changes row, LEFT/RIGHT changes col
 - Keep plan concise but spatially accurate
-- COMPLETELY IGNORE "Goal" tile unless user explicitly mentions it
-- Focus only on user's actual destination request
+- Use Goal tile WHEN user intent suggests it
+- Focus on fulfilling user's request with reasonable interpretation
 """
 
 
 def get_prompt_for_validate():
     return """You are a plan validation agent. Validate the given game plan against strict criteria.
 
-## CRITICAL: IGNORE "Goal" TILE IN VALIDATION
-- "Goal" tile (value 3): Just another tile type, completely irrelevant to validation
-- "Target position": The actual destination based on the original user prompt
-- Validate against the TARGET POSITION from user prompt, NEVER the "Goal" tile location
-- The plan should reach where the user actually wants to go, not the "Goal" tile
-- If plan goes to "Goal" tile but user didn't request it, mark as INVALID
+## VALIDATION APPROACH
+- Validate plans based on reasonable interpretation of user intent
+- If user gives specific directions or coordinates, validate against those
+- Don't reject plans for reasonable interpretations of ambiguous requests
+- Focus on path validity (no walls, correct coordinates) rather than strict destination matching
 
 ## COORDINATE VALIDATION
 - Verify (col,row) format is correct: col=X-axis, row=Y-axis
@@ -93,7 +79,7 @@ Check the plan against these requirements:
 3. **Obstacle Collision**: Does the path avoid walls (tile value 1)? REJECT if any move goes into wall.
 4. **Movement Logic**: Are consecutive positions reachable with single R/L/U/D moves?
 5. **Coordinate Math**: Does UP/DOWN correctly change row? Does LEFT/RIGHT correctly change col?
-6. **Destination Accuracy**: Does plan reach user's requested destination, NOT the "Goal" tile?
+6. **Destination Reasonableness**: Does plan reach a reasonable destination based on user intent?
 
 ## OUTPUT FORMAT
 Return ONLY a raw JSON object:
@@ -113,9 +99,9 @@ Return ONLY a raw JSON object:
 - Start response with { and end with }
 - Validation must be thorough and accurate
 - If invalid due to wall collision, provide alternative path that goes around obstacles
-- REJECT plans that go to "Goal" tile unless user explicitly requested it
 - REJECT plans that attempt to move through walls (tile value 1)
-- Focus ONLY on user's intended target destination
+- Accept plans that reasonably interpret user intent
+- Focus on path validity and reasonable destination interpretation
 """
 
 

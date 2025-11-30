@@ -683,6 +683,12 @@
                                 <div class="episode-desc">Generate episodes with multi-agent system</div>
                                 <div class="episode-status">Ready</div>
                             </div>
+                            <div class="episode-card" id="downloadCsvBtn">
+                                <div class="episode-icon">📊</div>
+                                <div class="episode-title">Download CSV</div>
+                                <div class="episode-desc">Download episode results as CSV file</div>
+                                <div class="episode-status">Ready</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -884,6 +890,23 @@
                             </div>
                         </div>
                     </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1); opacity: 0.7;"></button>
+                </div>
+
+                <div class="modal-body" style="padding: 1.5rem !important;">
+                    <p id="warningMessage" style="color: #e2e8f0 !important; font-size: 1rem !important; 
+                                                margin: 0 !important; line-height: 1.5 !important; 
+                                                text-align: center !important;"></p>
+                </div>
+
+                <div class="modal-footer"
+                    style="border-top: 1px solid rgba(231, 76, 60, 0.3) !important; padding: 1rem 1.5rem !important; justify-content: center !important;">
+                    <button type="button" class="btn" data-bs-dismiss="modal" style="background: #e74c3c !important; border: none !important; 
+                               border-radius: 8px !important; padding: 0.6rem 1.5rem !important; 
+                               font-weight: 600 !important; color: white !important;
+                               transition: all 0.2s ease !important;" onmouseover="this.style.background='#c0392b';"
+                        onmouseout="this.style.background='#e74c3c';">OK</button>
                 </div>
             </div>
         </div>
@@ -988,6 +1011,190 @@
                                font-weight: 600 !important; color: white !important;
                                transition: all 0.2s ease !important;" onmouseover="this.style.background='#c0392b';"
                         onmouseout="this.style.background='#e74c3c';">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAS Benchmark Configuration Modal -->
+    <div class="modal fade" id="masBenchmarkModal" tabindex="-1" aria-labelledby="masBenchmarkModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+                <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
+                    <h5 class="modal-title" id="masBenchmarkModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">
+                        <i class="bi bi-diagram-3" style="margin-right: 0.5rem;"></i>MAS Benchmark Configuration
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card" style="background: rgba(26, 32, 53, 0.6) !important; border: 1px solid rgba(102, 126, 234, 0.3) !important;">
+                                <div class="card-body">
+                                    <h5 class="card-title" style="color: #667eea !important;">🤖 Provider-Model Pairs</h5>
+                                    <div class="mb-3">
+                                        <label class="form-label">Available Models:</label>
+                                        <div id="masProviderModelList" class="border rounded p-3" style="max-height: 200px; overflow-y: auto; background: #1a1d29;">
+                                            <!-- Dynamic content -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card" style="background: rgba(26, 32, 53, 0.6) !important; border: 1px solid rgba(102, 126, 234, 0.3) !important;">
+                                <div class="card-body">
+                                    <h5 class="card-title" style="color: #667eea !important;">⚙️ Node Pools Configuration</h5>
+                                    <div class="mb-3">
+                                        <label class="form-label">Plan Node Pool (indices):</label>
+                                        <input type="text" class="form-control" id="masplanPool" placeholder="e.g., 0,1,2" value="0,1">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Validate Node Pool (indices):</label>
+                                        <input type="text" class="form-control" id="masValidatePool" placeholder="e.g., 0,1,2" value="0,1">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Script Node Pool (indices):</label>
+                                        <input type="text" class="form-control" id="masScriptPool" placeholder="e.g., 0,1" value="0">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Map Index:</label>
+                                <select class="form-select" id="masMapIndex">
+                                    <option value="1">Map 1</option>
+                                    <option value="2">Map 2</option>
+                                    <option value="3">Map 3</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Execution Count:</label>
+                                <input type="number" class="form-control" id="masExecutionCount" min="1" max="10" value="1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="runMasBenchmark()">Run MAS Benchmark</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Single Benchmark Configuration Modal -->
+    <div class="modal fade" id="singleBenchmarkModal" tabindex="-1" aria-labelledby="singleBenchmarkModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+                <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
+                    <h5 class="modal-title" id="singleBenchmarkModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">
+                        <i class="bi bi-lightning" style="margin-right: 0.5rem;"></i>Single Agent Benchmark Configuration
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card" style="background: rgba(26, 32, 53, 0.6) !important; border: 1px solid rgba(102, 126, 234, 0.3) !important;">
+                                <div class="card-body">
+                                    <h5 class="card-title" style="color: #667eea !important;">🤖 Model Selection</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Provider:</label>
+                                                <select class="form-select" id="singleProvider">
+                                                    <option value="gemini-text">Gemini Text</option>
+                                                    <option value="aws-bedrock-text">AWS Bedrock</option>
+                                                    <option value="azure-openai-text">Azure OpenAI</option>
+                                                    <option value="azure-other-text">Azure Other</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Model:</label>
+                                                <select class="form-select" id="singleModel">
+                                                    <option value="gemini-2.0-flash-lite">Gemini 2.0 Flash Lite</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Map Index:</label>
+                                <select class="form-select" id="singleMapIndex">
+                                    <option value="1">Map 1</option>
+                                    <option value="2">Map 2</option>
+                                    <option value="3">Map 3</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Execution Count:</label>
+                                <input type="number" class="form-control" id="singleExecutionCount" min="1" max="10" value="1">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="runSingleBenchmark()">Run Single Benchmark</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download CSV Modal -->
+    <div class="modal fade" id="downloadModal" tabindex="-1" aria-labelledby="downloadModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content"
+                style="background: rgba(26, 32, 53, 0.95) !important; border: 2px solid #667eea !important; border-radius: 15px !important; backdrop-filter: blur(20px) !important;">
+                <div class="modal-header" style="border-bottom: 2px solid #667eea !important;">
+                    <h5 class="modal-title" id="downloadModalLabel"
+                        style="color: #667eea !important; font-weight: 700 !important;">
+                        <i class="bi bi-download" style="margin-right: 0.5rem;"></i>Download CSV Options
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                        style="filter: invert(1);"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select download type:</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="downloadType" id="allOption" value="all" checked>
+                            <label class="form-check-label" for="allOption">
+                                All Episodes (Complete database)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="downloadType" id="currentOption" value="current">
+                            <label class="form-check-label" for="currentOption" id="currentLabel">
+                                Current (No recent benchmark data)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmDownload()">Download</button>
                 </div>
             </div>
         </div>
@@ -1181,6 +1388,259 @@
             tokenChart.update();
         }
 
+        // Benchmark Functions
+        function showMasBenchmarkModal() {
+            loadProviderModelPairs();
+            const modal = new bootstrap.Modal(document.getElementById('masBenchmarkModal'));
+            modal.show();
+        }
+
+        async function showSingleBenchmarkModal() {
+            if (Object.keys(availableModels).length === 0) {
+                await loadAvailableModels();
+            }
+            
+            // Populate provider options
+            const providerSelect = document.getElementById('singleProvider');
+            providerSelect.innerHTML = '';
+            Object.keys(availableModels).forEach(provider => {
+                const option = document.createElement('option');
+                option.value = provider;
+                option.textContent = provider;
+                providerSelect.appendChild(option);
+            });
+            
+            // Update models for first provider
+            updateSingleModelOptions();
+            
+            const modal = new bootstrap.Modal(document.getElementById('singleBenchmarkModal'));
+            modal.show();
+        }
+
+        let availableModels = {};
+
+        async function loadAvailableModels() {
+            try {
+                const response = await fetch('/api/llm/available-models');
+                if (response.ok) {
+                    availableModels = await response.json();
+                    return availableModels;
+                } else {
+                    throw new Error('Failed to load models');
+                }
+            } catch (error) {
+                console.error('Error loading models:', error);
+                return {};
+            }
+        }
+
+        function updateSingleModelOptions() {
+            const provider = document.getElementById('singleProvider').value;
+            const modelSelect = document.getElementById('singleModel');
+            
+            modelSelect.innerHTML = '';
+            
+            if (availableModels[provider]) {
+                availableModels[provider].forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model;
+                    option.textContent = model;
+                    modelSelect.appendChild(option);
+                });
+            }
+        }
+
+        async function loadProviderModelPairs() {
+            if (Object.keys(availableModels).length === 0) {
+                await loadAvailableModels();
+            }
+
+            const listContainer = document.getElementById('masProviderModelList');
+            listContainer.innerHTML = '';
+
+            let index = 0;
+            Object.keys(availableModels).forEach(provider => {
+                availableModels[provider].forEach(model => {
+                    const item = document.createElement('div');
+                    item.className = 'mb-2 p-2 border rounded';
+                    item.style.background = '#252837';
+                    item.innerHTML = `
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><strong>${index}:</strong> ${provider} / ${model}</span>
+                        </div>
+                    `;
+                    listContainer.appendChild(item);
+                    index++;
+                });
+            });
+        }
+
+        async function runMasBenchmark() {
+            const planPool = document.getElementById('masplanPool').value.split(',').map(i => parseInt(i.trim()));
+            const validatePool = document.getElementById('masValidatePool').value.split(',').map(i => parseInt(i.trim()));
+            const scriptPool = document.getElementById('masScriptPool').value.split(',').map(i => parseInt(i.trim()));
+            const mapIndex = parseInt(document.getElementById('masMapIndex').value);
+            const executionCount = parseInt(document.getElementById('masExecutionCount').value);
+
+            const payload = {
+                user_prompts: [
+                    "Move up 2 times",
+                    "Move far up and then move far right",
+                    "Move to the goal"
+                ],
+                predict_move: [
+                    "UU",
+                    "UUURRR",
+                    {"x": 4, "y": 4}
+                ],
+                multi_agent_system: true,
+                provider_model_pairs: Object.keys(availableModels).flatMap(provider => 
+                    availableModels[provider].map(model => ({provider, model}))
+                ),
+                node_pools: [planPool, validatePool, scriptPool],
+                execution_count: executionCount,
+                map_index: mapIndex
+            };
+
+            try {
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('masBenchmarkModal'));
+                modal.hide();
+
+                // Update UI
+                const masCard = document.getElementById('autoMasBtn');
+                masCard.classList.add('loading');
+                masCard.querySelector('.episode-status').textContent = 'Running...';
+
+                if (typeof Logger !== 'undefined') {
+                    Logger.Log('Starting MAS Benchmark...');
+                }
+
+                const response = await fetch('/api/episodes/test/mas', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    masCard.classList.remove('loading');
+                    if (result.success) {
+                        masCard.querySelector('.episode-status').textContent = 'Completed';
+                        
+                        // Store latest benchmark info
+                        latestBenchmarkInfo = {
+                            type: 'mas',
+                            completed_executions: result.completed_executions || 0,
+                            created_episode_ids: result.created_episode_ids || []
+                        };
+                        
+                        if (typeof Logger !== 'undefined') {
+                            Logger.Log(`MAS Test completed successfully`);
+                            Logger.Log(`Created ${latestBenchmarkInfo.created_episode_ids.length} episodes`);
+                        }
+                    } else {
+                        masCard.querySelector('.episode-status').textContent = 'Failed';
+                        if (typeof Logger !== 'undefined') {
+                            Logger.LogError(`MAS Test failed: ${result.stderr}`);
+                        }
+                    }
+                } else {
+                    throw new Error(result.error || 'Test execution failed');
+                }
+            } catch (error) {
+                const masCard = document.getElementById('autoMasBtn');
+                masCard.classList.remove('loading');
+                masCard.querySelector('.episode-status').textContent = 'Failed';
+                if (typeof Logger !== 'undefined') {
+                    Logger.Log(`MAS Benchmark failed: ${error.message}`);
+                }
+                alert(`Benchmark failed: ${error.message}`);
+            }
+        }
+
+        async function runSingleBenchmark() {
+            const provider = document.getElementById('singleProvider').value;
+            const model = document.getElementById('singleModel').value;
+            const mapIndex = parseInt(document.getElementById('singleMapIndex').value);
+            const executionCount = parseInt(document.getElementById('singleExecutionCount').value);
+
+            const payload = {
+                user_prompts: [
+                    "Move up 2 times",
+                    "Move far up and then move far right",
+                    "Move to the goal"
+                ],
+                predict_move: [
+                    "UU",
+                    "UUURRR",
+                    {"x": 4, "y": 4}
+                ],
+                multi_agent_system: false,
+                provider_model_pairs: [{provider: provider, model: model}],
+                execution_count: executionCount,
+                map_index: mapIndex
+            };
+
+            try {
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('singleBenchmarkModal'));
+                modal.hide();
+
+                // Update UI
+                const singleCard = document.getElementById('autoSingleBtn');
+                singleCard.classList.add('loading');
+                singleCard.querySelector('.episode-status').textContent = 'Running...';
+
+                if (typeof Logger !== 'undefined') {
+                    Logger.Log('Starting Single Agent Benchmark...');
+                }
+
+                const response = await fetch('/api/episodes/test/single', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    singleCard.classList.remove('loading');
+                    if (result.success) {
+                        singleCard.querySelector('.episode-status').textContent = 'Completed';
+                        
+                        // Store latest benchmark info
+                        latestBenchmarkInfo = {
+                            type: 'single',
+                            completed_executions: result.completed_executions || 0,
+                            created_episode_ids: result.created_episode_ids || []
+                        };
+                        
+                        if (typeof Logger !== 'undefined') {
+                            Logger.Log(`Single Test completed successfully`);
+                            Logger.Log(`Created ${latestBenchmarkInfo.created_episode_ids.length} episodes`);
+                        }
+                    } else {
+                        singleCard.querySelector('.episode-status').textContent = 'Failed';
+                        if (typeof Logger !== 'undefined') {
+                            Logger.LogError(`Single Test failed: ${result.stderr}`);
+                        }
+                    }
+                } else {
+                    throw new Error(result.error || 'Test execution failed');
+                }
+            } catch (error) {
+                const singleCard = document.getElementById('autoSingleBtn');
+                singleCard.classList.remove('loading');
+                singleCard.querySelector('.episode-status').textContent = 'Failed';
+                if (typeof Logger !== 'undefined') {
+                    Logger.Log(`Single Benchmark failed: ${error.message}`);
+                }
+                alert(`Benchmark failed: ${error.message}`);
+            }
+        }
+
         createUnityInstance(document.querySelector("#unity-canvas"), {
             arguments: [],
             dataUrl: "Build/Web.data.unityweb",
@@ -1202,6 +1662,9 @@
 
             // 차트 초기화
             initTokenChart();
+            
+            // Load available models on startup
+            loadAvailableModels();
 
             // 설정 모달 이벤트
             document.getElementById('settingsModal').addEventListener('show.bs.modal', syncMainToModal);
@@ -1228,6 +1691,9 @@
             document.getElementById('modalHostInputField').addEventListener('input', function () {
                 document.getElementById('hostInputField').value = this.value;
             });
+
+            // Add provider change listener for single benchmark
+            document.getElementById('singleProvider').addEventListener('change', updateSingleModelOptions);
 
             document.getElementById('modalResetLevelBtn').addEventListener('click', function () {
                 if (UnityInstance) {
@@ -1274,6 +1740,98 @@
         }).catch((message) => {
             alert(message);
         });
+
+        let latestBenchmarkInfo = null;
+
+        function showDownloadModal() {
+            const modal = new bootstrap.Modal(document.getElementById('downloadModal'));
+            
+            // Update current option availability
+            const currentOption = document.getElementById('currentOption');
+            const currentLabel = document.getElementById('currentLabel');
+            
+            if (latestBenchmarkInfo && latestBenchmarkInfo.created_episode_ids.length > 0) {
+                currentOption.disabled = false;
+                currentLabel.textContent = `Current (${latestBenchmarkInfo.created_episode_ids.length} episodes from latest benchmark)`;
+            } else {
+                currentOption.disabled = true;
+                currentLabel.textContent = 'Current (No recent benchmark data)';
+            }
+            
+            modal.show();
+        }
+
+        async function downloadCsv(downloadType = 'all') {
+            try {
+                const downloadBtn = document.getElementById('downloadCsvBtn');
+                downloadBtn.classList.add('loading');
+                downloadBtn.querySelector('.episode-status').textContent = 'Downloading...';
+
+                let url = '/api/episodes/download-csv?download_type=' + downloadType;
+                
+                if (downloadType === 'current' && latestBenchmarkInfo) {
+                    const minId = Math.min(...latestBenchmarkInfo.created_episode_ids);
+                    const count = latestBenchmarkInfo.created_episode_ids.length;
+                    url += `&start_id=${minId}&count=${count}`;
+                }
+
+                const response = await fetch(url);
+                
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const urlObj = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = urlObj;
+                    a.download = response.headers.get('Content-Disposition')?.split('filename=')[1] || 'episodes.csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(urlObj);
+                    document.body.removeChild(a);
+                    
+                    downloadBtn.classList.remove('loading');
+                    downloadBtn.querySelector('.episode-status').textContent = 'Downloaded';
+                    
+                    if (typeof Logger !== 'undefined') {
+                        Logger.Log(`CSV file downloaded successfully (${downloadType})`);
+                    }
+                } else {
+                    throw new Error('Failed to download CSV');
+                }
+            } catch (error) {
+                const downloadBtn = document.getElementById('downloadCsvBtn');
+                downloadBtn.classList.remove('loading');
+                downloadBtn.querySelector('.episode-status').textContent = 'Failed';
+                
+                if (typeof Logger !== 'undefined') {
+                    Logger.LogError(`CSV download failed: ${error.message}`);
+                }
+                alert(`Download failed: ${error.message}`);
+            }
+        }
+
+        // Add benchmark button event listeners for non-Unity case
+        document.addEventListener('DOMContentLoaded', function() {
+            const autoSingleBtn = document.getElementById('autoSingleBtn');
+            const autoMasBtn = document.getElementById('autoMasBtn');
+            const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+            
+            if (autoSingleBtn) {
+                autoSingleBtn.addEventListener('click', showSingleBenchmarkModal);
+            }
+            if (autoMasBtn) {
+                autoMasBtn.addEventListener('click', showMasBenchmarkModal);
+            }
+            if (downloadCsvBtn) {
+                downloadCsvBtn.addEventListener('click', showDownloadModal);
+            }
+        });
+
+        function confirmDownload() {
+            const selectedType = document.querySelector('input[name="downloadType"]:checked').value;
+            const modal = bootstrap.Modal.getInstance(document.getElementById('downloadModal'));
+            modal.hide();
+            downloadCsv(selectedType);
+        }
     </script>
 </body>
 
