@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException
-from .entity import Episode
+from episode.entity import Episode
 from .schema import EpisodeCreate, EpisodeGenerateResponse, EpisodeGenerateScriptsResponse, EpisodeGenerateScriptsRequest, EpisodeGenerateRequest, GamePlan, AutoBenchmarkRequest, AutoBenchmarkResponse
 from common.config import TEST_SERVER_URLS
 from common.schemas.game_request import GameRequest, GameState, MapData, MasModelSpecificRequest
@@ -621,6 +621,135 @@ class EpisodeService:
         except Exception as e:
             print(f"[CRITICAL ERROR] Single benchmark failed: {str(e)}")
             raise HTTPException(status_code=500, detail=f"싱글 에이전트 벤치마킹 실패: {str(e)}")
+
+    def get_episode_statistics(self):
+        """Episode 통계 데이터 조회"""
+        try:
+            from sqlalchemy import func, case, text
+            
+            # 데이터베이스 연결 테스트
+            print(f"[DEBUG] Database session: {self.db}")
+            print(f"[DEBUG] Episode class: {Episode}")
+            print(f"[DEBUG] Episode table name: {Episode.__tablename__}")
+            
+            # 직접 SQL 실행 테스트
+            from sqlalchemy import text
+            result = self.db.execute(text("SELECT COUNT(*) FROM episodes")).scalar()
+            print(f"[DEBUG] Direct SQL count: {result}")
+            
+            total_episodes = self.db.query(Episode).count()
+            print(f"[DEBUG] ORM count: {total_episodes}")
+            
+            # 첫 번째 레코드 확인
+            first_episode = self.db.query(Episode).first()
+            print(f"[DEBUG] First episode: {first_episode}")
+            if first_episode:
+                print(f"[DEBUG] First episode ID: {first_episode.id}")
+            
+            if total_episodes == 0:
+                print("[DEBUG] No episodes found, returning default stats")
+                return {
+                    "total_episodes": 0,
+                    "success_rate": {"average": 0.0, "high_success_count": 0, "low_success_count": 0},
+                    "scores": {"average": 0.0, "minimum": 0.0, "maximum": 0.0},
+                    "tokens": {"average": 0.0, "minimum": 0, "maximum": 0},
+                    "generation_time": {"average": 0.0, "minimum": 0.0, "maximum": 0.0},
+                    "model_performance": [],
+                    "agent_comparison": []
+                }
+            
+            success_stats = self.db.query(
+                func.avg(func.coalesce(Episode.success, 0)).label('avg_success'),
+                func.count(case((Episode.success >= 0.8, 1))).label('high_success'),
+                func.count(case((Episode.success < 0.5, 1))).label('low_success')
+            ).first()
+            
+            score_stats = self.db.query(
+                func.avg(func.coalesce(Episode.score, 0)).label('avg_score'),
+                func.min(func.coalesce(Episode.score, 0)).label('min_score'),
+                func.max(func.coalesce(Episode.score, 0)).label('max_score')
+            ).first()
+            
+            token_stats = self.db.query(
+                func.avg(func.coalesce(Episode.token, 0)).label('avg_token'),
+                func.min(func.coalesce(Episode.token, 0)).label('min_token'),
+                func.max(func.coalesce(Episode.token, 0)).label('max_token')
+            ).first()
+            
+            time_stats = self.db.query(
+                func.avg(func.coalesce(Episode.generation_time, 0)).label('avg_time'),
+                func.min(func.coalesce(Episode.generation_time, 0)).label('min_time'),
+                func.max(func.coalesce(Episode.generation_time, 0)).label('max_time')
+            ).first()
+            
+            model_stats = self.db.query(
+                Episode.plan_model,
+                func.count(Episode.id).label('count'),
+                func.avg(func.coalesce(Episode.success, 0)).label('avg_success'),
+                func.avg(func.coalesce(Episode.score, 0)).label('avg_score')
+            ).filter(Episode.plan_model.isnot(None)).group_by(Episode.plan_model).all()
+            
+            agent_comparison = self.db.query(
+                Episode.multi_agent_system,
+                func.count(Episode.id).label('count'),
+                func.avg(func.coalesce(Episode.success, 0)).label('avg_success'),
+                func.avg(func.coalesce(Episode.score, 0)).label('avg_score'),
+                func.avg(func.coalesce(Episode.generation_time, 0)).label('avg_time')
+            ).group_by(Episode.multi_agent_system).all()
+            
+            return {
+                "total_episodes": total_episodes,
+                "success_rate": {
+                    "average": float(success_stats.avg_success or 0),
+                    "high_success_count": int(success_stats.high_success or 0),
+                    "low_success_count": int(success_stats.low_success or 0)
+                },
+                "scores": {
+                    "average": float(score_stats.avg_score or 0),
+                    "minimum": float(score_stats.min_score or 0),
+                    "maximum": float(score_stats.max_score or 0)
+                },
+                "tokens": {
+                    "average": float(token_stats.avg_token or 0),
+                    "minimum": int(token_stats.min_token or 0),
+                    "maximum": int(token_stats.max_token or 0)
+                },
+                "generation_time": {
+                    "average": float(time_stats.avg_time or 0),
+                    "minimum": float(time_stats.min_time or 0),
+                    "maximum": float(time_stats.max_time or 0)
+                },
+                "model_performance": [
+                    {
+                        "model": stat.plan_model or "Unknown",
+                        "count": int(stat.count or 0),
+                        "avg_success": float(stat.avg_success or 0),
+                        "avg_score": float(stat.avg_score or 0)
+                    } for stat in model_stats
+                ],
+                "agent_comparison": [
+                    {
+                        "type": "Multi-Agent" if stat.multi_agent_system else "Single-Agent",
+                        "count": int(stat.count or 0),
+                        "avg_success": float(stat.avg_success or 0),
+                        "avg_score": float(stat.avg_score or 0),
+                        "avg_time": float(stat.avg_time or 0)
+                    } for stat in agent_comparison
+                ]
+            }
+        except Exception as e:
+            print(f"[ERROR] Statistics calculation failed: {str(e)}")
+            import traceback
+            print(f"[ERROR] Traceback: {traceback.format_exc()}")
+            return {
+                "total_episodes": 0,
+                "success_rate": {"average": 0.0, "high_success_count": 0, "low_success_count": 0},
+                "scores": {"average": 0.0, "minimum": 0.0, "maximum": 0.0},
+                "tokens": {"average": 0.0, "minimum": 0, "maximum": 0},
+                "generation_time": {"average": 0.0, "minimum": 0.0, "maximum": 0.0},
+                "model_performance": [],
+                "agent_comparison": []
+            }
 
     async def _call_mas_gen(self, mas_request: MasModelSpecificRequest) -> GameResponse:
         """MAS 생성 API 호출"""

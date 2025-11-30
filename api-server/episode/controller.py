@@ -19,6 +19,12 @@ def read_episodes(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
     episode_service = EpisodeService(db)
     return episode_service.get_episodes(skip, limit)
 
+@router.get("/benchmark-stats")
+async def get_episode_stats(db: Session = Depends(get_db)):
+    """Episode 통계 데이터 조회"""
+    episode_service = EpisodeService(db)
+    return episode_service.get_episode_statistics()
+
 @router.get("/download-csv")
 async def download_episodes_csv(download_type: str = "all", start_id: int = None, count: int = None, db: Session = Depends(get_db)):
     """Episode 데이터를 CSV로 다운로드"""
@@ -45,11 +51,6 @@ async def download_episodes_csv(download_type: str = "all", start_id: int = None
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
-
-@router.get("/{episode_id}", response_model=Episode)
-def read_episode(episode_id: int, db: Session = Depends(get_db)):
-    episode_service = EpisodeService(db)
-    return episode_service.get_episode_by_id(episode_id)
 
 @router.post("/generate", response_model=EpisodeGenerateResponse)
 async def generate_episode_prompts(request: EpisodeGenerateRequest, db: Session = Depends(get_db)):
@@ -235,3 +236,8 @@ async def test_ping():
     """Simple test endpoint to verify API routing"""
     print("[DEBUG] Ping endpoint called!", flush=True)
     return {"status": "ok", "message": "Test endpoint is working"}
+
+@router.get("/{episode_id}", response_model=Episode)
+def read_episode(episode_id: int, db: Session = Depends(get_db)):
+    episode_service = EpisodeService(db)
+    return episode_service.get_episode_by_id(episode_id)
