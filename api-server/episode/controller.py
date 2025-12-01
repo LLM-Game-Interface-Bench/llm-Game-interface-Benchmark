@@ -107,12 +107,36 @@ async def run_mas_test(request: dict):
             "Move to the goal"
         ]
         
-        target_movements = [
-            "UU",
-            "UUURRR",
-            {"x": 4, "y": 4}
-        ]
-        
+        # Get map index from config or default
+        map_index = config.get('map_index')
+        print(f"[DEBUG] Using map_index: {map_index}")
+
+        #Expected Movement
+        if map_index == 1:
+            target_movements = [
+                "UU",
+                "UUURRR",
+                {"x": 4, "y": 4}
+            ]
+            print(f"[DEBUG] Map 1 selected - target_movements: {target_movements}")
+        elif map_index == 2:
+            target_movements = [
+                "UU",
+                "UUUUURRRR",
+                {"x": 8, "y": 1}
+            ]
+            print(f"[DEBUG] Map 2 selected - target_movements: {target_movements}")
+        elif map_index == 3:     
+            target_movements = [
+                "UU",
+                "UUUUUUUUUUUUURRRRRR",
+                {"x": 31, "y": 14}
+            ]
+            print(f"[DEBUG] Map 3 selected - target_movements: {target_movements}")
+        else:
+            print(f"[DEBUG] Unknown map_index: {map_index}, using default target_movements")
+            target_movements = ["UU", "UUURRR", {"x": 4, "y": 4}]
+            
         provider_model_pairs = config.get('provider_model_pairs', [
             {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"}
         ])
@@ -183,11 +207,35 @@ async def run_single_test(request: dict):
             "Move to the goal"
         ]
         
-        target_movements = [
-            "UU",
-            "UUURRR",
-            {"x": 4, "y": 4}
-        ]
+        map_index = config.get('map_index')
+        print(f"[DEBUG] Using map_index: {map_index}")
+
+        #Expected Movement
+        if map_index == 1:
+            target_movements = [
+                "UU",
+                "UUURRR",
+                {"x": 4, "y": 4}
+            ]
+            print(f"[DEBUG] Map 1 selected - target_movements: {target_movements}")
+        elif map_index == 2:
+            target_movements = [
+                "UU",
+                "UUUUURRRR",
+                {"x": 8, "y": 1}
+            ]
+            print(f"[DEBUG] Map 2 selected - target_movements: {target_movements}")
+        elif map_index == 3:     
+            target_movements = [
+                "UU",
+                "UUUUUUUUUUUUURRRRRR",
+                {"x": 31, "y": 14}
+            ]
+            print(f"[DEBUG] Map 3 selected - target_movements: {target_movements}")
+        else:
+            print(f"[DEBUG] Unknown map_index: {map_index}, using default target_movements")
+            target_movements = ["UU", "UUURRR", {"x": 4, "y": 4}]
+            
         
         provider_model_pairs = config.get('provider_model_pairs', [
             {"provider": "gemini-text", "model": "gemini-2.0-flash-lite"}
