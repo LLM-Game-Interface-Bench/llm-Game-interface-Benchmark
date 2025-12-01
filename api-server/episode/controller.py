@@ -133,7 +133,7 @@ async def run_mas_test(request: dict):
         
         print(f"[DEBUG] Calling /episodes/auto/mas with payload: {payload}", flush=True)
         
-        async with httpx.AsyncClient(timeout=300) as client:
+        async with httpx.AsyncClient(timeout=100000) as client:
             response = await client.post(
                 f"{base_url}/episodes/auto/mas",
                 json=payload,
@@ -207,7 +207,7 @@ async def run_single_test(request: dict):
         
         print(f"[DEBUG] Calling /episodes/auto/single with payload: {payload}", flush=True)
         
-        async with httpx.AsyncClient(timeout=300) as client:
+        async with httpx.AsyncClient(timeout=100000) as client:
             response = await client.post(
                 f"{base_url}/episodes/auto/single",
                 json=payload,
