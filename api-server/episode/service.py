@@ -308,7 +308,7 @@ class EpisodeService:
         # CSV headers
         headers = [
             'id', 'user_prompt', 'plan','mas','plan_model','validation_model','script_model', 'generation_time', 'token', 
-            'last_position', 'success','distance','token_score','time_score', 'score', 'scripts'
+            'last_position', 'success','distance','token_score','time_score', 'score', 'scripts','fail_count','map_index'
         ]
         
         # Create CSV in memory
@@ -333,7 +333,9 @@ class EpisodeService:
                 episode.token_score,
                 episode.time_score,
                 episode.score,
-                episode.scripts[:100] + '...' if episode.scripts and len(episode.scripts) > 100 else episode.scripts
+                episode.scripts[:100] + '...' if episode.scripts and len(episode.scripts) > 100 else episode.scripts,
+                episode.fail_count,
+                episode.map_index
             ]
             writer.writerow(row)
         
