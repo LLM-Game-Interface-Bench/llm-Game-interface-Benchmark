@@ -285,6 +285,12 @@ async def test_ping():
     print("[DEBUG] Ping endpoint called!", flush=True)
     return {"status": "ok", "message": "Test endpoint is working"}
 
+@router.delete("/all")
+def delete_all_episodes(db: Session = Depends(get_db)):
+    """모든 Episode 데이터 삭제"""
+    episode_service = EpisodeService(db)
+    return episode_service.delete_all_episodes()
+
 @router.get("/{episode_id}", response_model=Episode)
 def read_episode(episode_id: int, db: Session = Depends(get_db)):
     episode_service = EpisodeService(db)

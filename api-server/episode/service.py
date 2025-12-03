@@ -31,6 +31,13 @@ class EpisodeService:
             raise HTTPException(status_code=404, detail="Episode not found")
         return db_episode
     
+    def delete_all_episodes(self):
+        """모든 Episode 데이터 삭제"""
+        # 방법 1: SQLAlchemy ORM 방식 (한 번의 SQL DELETE 실행)
+        deleted_count = self.db.query(Episode).delete()
+        self.db.commit()
+        return {"deleted_count": deleted_count, "message": f"{deleted_count}개의 에피소드가 삭제되었습니다."}
+    
     async def generate_prompts(self, request: EpisodeGenerateRequest) -> EpisodeGenerateResponse:
         """8001 포트에서 게임 상태를 가져와 프롬프트 10개 생성"""
         try:
