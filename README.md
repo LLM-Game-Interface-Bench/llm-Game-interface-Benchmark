@@ -1,5 +1,4 @@
-# FastAPI 마이크로서비스 프로젝트
-
+# LLM Game Interface & Benchmark Simulator
 ## 서비스 구성
 - **api-server** (포트 8000): 메인 API 서버 (사용자, 에피소드, 턴, LLM 관리)
 - **test-server** (포트 8001): 테스트 에피소드 생성 서버
