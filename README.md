@@ -1,4 +1,13 @@
 # LLM Game Interface & Benchmark Simulator
+
+
+## Project Result
+<img width="1854" height="879" alt="image" src="https://github.com/user-attachments/assets/a3881f10-75b5-4ab4-a9f4-f17ef88d865c" />
+
+## LLM Model Benchmark simulator
+<img width="1844" height="874" alt="image" src="https://github.com/user-attachments/assets/b59f1c70-8999-48a1-8d5a-7585f0f5a3f0" />
+
+
 ## 서비스 구성
 - **api-server** (포트 8000): 메인 API 서버 (사용자, 에피소드, 턴, LLM 관리)
 - **test-server** (포트 8001): 테스트 에피소드 생성 서버
