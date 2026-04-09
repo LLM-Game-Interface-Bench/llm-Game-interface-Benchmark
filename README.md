@@ -1,120 +1,192 @@
 # LLM Game Interface & Benchmark Simulator
 
+LLM(대형 언어 모델)이 Unity 게임 환경에서 자연어 명령을 받아 이동 스크립트를 생성하고, 실제 게임 시뮬레이터에서 실행해 성능을 벤치마크하는 시스템입니다.
 
-## Project Result
+## 프로젝트 결과
 <img width="1854" height="879" alt="image" src="https://github.com/user-attachments/assets/a3881f10-75b5-4ab4-a9f4-f17ef88d865c" />
 
-## LLM Model Benchmark simulator
+## LLM 벤치마크 시뮬레이터
 <img width="1844" height="874" alt="image" src="https://github.com/user-attachments/assets/b59f1c70-8999-48a1-8d5a-7585f0f5a3f0" />
 
+---
+
+## 아키텍처
+
+```
+사용자 (Unity WebGL / Nginx)
+    ↓
+api-server (FastAPI, 8000)  ← 메인 서버: LLM 호출, 에피소드 관리, 점수 계산
+    ↓                ↓
+SoonSoon API      test-server (Unity 빌드, 8001)
+(LLM 프록시)       ← 게임 시뮬레이터: 스크립트 실행 후 결과 반환
+    ↓
+Gemini / AWS Bedrock / Azure OpenAI
+```
+
+---
 
 ## 서비스 구성
-- **api-server** (포트 8000): 메인 API 서버 (사용자, 에피소드, 턴, LLM 관리)
-- **test-server** (포트 8001): 테스트 에피소드 생성 서버
-- **postgres-server** (포트 5432): PostgreSQL 데이터베이스
-- **nginx** (포트 80): 리버스 프록시
+
+| 서비스 | 포트 | 설명 |
+|--------|------|------|
+| api-server | 8000 | 메인 API 서버 (에피소드, LLM 관리) |
+| test-server | 8001 | Unity 게임 시뮬레이터 서버 |
+| postgres-server | 5432 | PostgreSQL 데이터베이스 |
+| nginx | 80 | 리버스 프록시 + WebGL 정적 파일 |
+
+---
 
 ## 폴더 구조
+
 ```
 llm-Game-interface-Benchmark/
-├── api-server/              # 메인 API 서버
-│   ├── user/               # 사용자 관리 모듈
-│   ├── episode/            # 에피소드 관리 모듈
-│   ├── turn/               # 턴 관리 모듈
-│   ├── llm/                # LLM 서비스 모듈
-│   ├── test/               # 테스트 연동 모듈
-│   ├── common/             # 공통 모듈 (DB, 엔티티)
+├── api-server/              # 메인 API 서버 (FastAPI)
+│   ├── episode/            # 에피소드 생성, 벤치마크, 점수 계산
+│   ├── llm/                # LLM 호출, MAS(Multi-Agent System)
+│   ├── rag/                # RAG 서비스 (실험적)
+│   ├── common/             # DB 설정, 공통 스키마
 │   └── alembic/            # DB 마이그레이션
-├── test-server/            # 테스트 에피소드 서버
-├── episode-generator/      # 에피소드 생성기
-├── postgres-server/        # PostgreSQL 설정
-├── nginx/                  # Nginx 설정
-├── docs/                   # 프로젝트 문서
-│   ├── api/                # API 명세 및 테스트 가이드
-│   ├── benchmark/          # 벤치마크 결과 및 계획
-│   ├── episode/            # 에피소드 관련 설계 문서
-│   ├── LLM/                # LLM 통합 설계 문서
-│   │   └── MAS/            # 멀티 에이전트 시스템 문서
-│   ├── planning/           # 개발 계획 및 TODO
-│   └── rag/                # RAG 모듈 문서
-├── .github/workflows/      # CI/CD 설정
-├── docker-compose.yml      # 전체 서비스 관리
-└── .env.example           # 환경변수 템플릿
+├── test-server/            # Unity 게임 시뮬레이터 (빌드 바이너리)
+├── episode-generator/      # 에피소드 일괄 생성 CLI 도구
+├── nginx/                  # Nginx 설정 + Unity WebGL 빌드
+├── docs/                   # 설계 문서
+└── .github/workflows/      # CI/CD (GitHub Actions → Azure VM)
 ```
 
-## 환경 설정
+---
 
-### 환경 변수 설정
-```
-개인적으로 공유한 .env 파일을 최상위 폴더에 붙여넣기:
-```
+## 시작하기
 
-## 실행 방법
+### 사전 요구사항
 
-### Docker Compose로 전체 실행 (권장)
+- Docker & Docker Compose
+- `.env` 파일 (아래 환경변수 설정 참고)
+
+### 환경변수 설정
+
+프로젝트 루트에 `.env` 파일을 생성합니다.
+
 ```bash
+cp .env.example .env
+```
+
+`.env` 파일에 아래 값을 채웁니다.
+
+```env
+SOONSOON_API_KEY=<LLM 프록시 서버 API 키>
+SOONSOON_API_ADDRESS=<LLM 프록시 서버 주소>
+```
+
+> `SOONSOON_API_KEY`와 `SOONSOON_API_ADDRESS`는 프로젝트 관리자에게 문의하세요.
+
+### 실행
+
+```bash
+# 전체 서비스 빌드 및 실행
 docker-compose up --build
+
+# 백그라운드 실행
+docker-compose up --build -d
+
+# 종료
+docker-compose down
 ```
 
-### 개별 서비스 실행
+### 접속 확인
+
+| 주소 | 설명 |
+|------|------|
+| http://localhost | Unity WebGL 게임 (Nginx) |
+| http://localhost:8000/docs | API 서버 Swagger 문서 |
+| http://localhost:8001/docs | 테스트 서버 Swagger 문서 |
+
+---
+
+## 개발 환경 (로컬 직접 실행)
+
+Docker 없이 api-server만 개발할 경우:
+
 ```bash
-# API 서버
 cd api-server
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
 
-# 테스트 서버
-cd test-server
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8001
+# DB 마이그레이션
+alembic upgrade head
+
+# 서버 실행
+uvicorn main:app --reload --port 8000
 ```
 
-## API 엔드포인트
+> PostgreSQL이 로컬에 실행 중이어야 합니다. `DATABASE_URL`을 `.env`에 설정하세요.
+> ```env
+> DATABASE_URL=postgresql://user:password@localhost:5432/fastapi_db
+> ```
 
-### API 서버 (포트 8000)
-#### 사용자 관리 (`/users`)
-- `POST /users/` - 사용자 생성
-- `GET /users/` - 사용자 목록 조회
-- `GET /users/{user_id}` - 특정 사용자 조회
+---
 
-#### 에피소드 관리 (`/episodes`)
-- `POST /episodes/` - 에피소드 생성
-- `GET /episodes/` - 에피소드 목록 조회
-- `GET /episodes/{episode_id}` - 특정 에피소드 조회
+## 주요 API
 
-#### 턴 관리 (`/turns`)
-- `POST /turns/` - 턴 생성
-- `GET /turns/` - 턴 목록 조회
-- `GET /turns/{turn_id}` - 특정 턴 조회
+### 벤치마크 실행
 
-#### LLM 서비스 (`/llm`)
-- `POST /llm/chat` - 간단한 채팅
-- `POST /llm/generate` - 텍스트 생성
-- `GET /llm/health` - LLM API 상태 확인
+```bash
+# 단일 에이전트 벤치마크
+POST /episodes/auto-benchmark-single
 
-#### 테스트 연동 (`/test`)
-- `GET /test/simple` - 테스트 서버 연결 테스트
-- `GET /test/episode` - 랜덤 테스트 에피소드 조회
+# MAS(Multi-Agent System) 벤치마크
+POST /episodes/auto-benchmark
+```
 
-### 테스트 서버 (포트 8001)
-- `GET /` - 서버 상태 확인
-- `GET /test` - 간단한 테스트 응답
-- `GET /episodes/` - 모든 테스트 에피소드 조회
-- `GET /episodes/random` - 랜덤 테스트 에피소드 조회
-- `GET /episodes/{episode_id}` - 특정 테스트 에피소드 조회
+### LLM 호출
 
-## 접속 주소
-- **Nginx**: http://localhost
-- **API 서버**: http://localhost:8000
-- **테스트 서버**: http://localhost:8001
-- **PostgreSQL**: localhost:5432
-- **API 문서**:
-  - http://localhost:8000/docs (API 서버)
-  - http://localhost:8001/docs (테스트 서버)
+```bash
+# 단일 에이전트 게임 스크립트 생성
+POST /llm/game-script
+
+# MAS 게임 스크립트 생성 (Plan → Validate → Script)
+POST /llm/mas-gen
+
+# 사용 가능한 모델 조회
+GET /llm/models
+```
+
+자세한 API 명세는 서버 실행 후 http://localhost:8000/docs 에서 확인하세요.
+
+---
+
+## 에피소드 일괄 생성 (CLI)
+
+```bash
+cd episode-generator
+
+# prompts.csv의 프롬프트로 에피소드 생성
+python episode-generator.py --action generate \
+  --llm-provider gemini-text \
+  --llm-model gemini-2.0-flash \
+  --prompts-file prompts.csv \
+  --output-file episodes.csv
+
+# 기존 에피소드 조회 후 CSV 저장
+python episode-generator.py --action get
+```
+
+---
+
+## DB 초기화
+
+```bash
+python reset_db.py
+```
+
+---
 
 ## 기술 스택
-- **Backend**: FastAPI, Python
-- **Database**: PostgreSQL, SQLAlchemy, Alembic
-- **Proxy**: Nginx
-- **Container**: Docker, Docker Compose
-- **CI/CD**: GitHub Actions
+
+| 분류 | 기술 |
+|------|------|
+| Backend | FastAPI, Python, SQLAlchemy, Alembic |
+| Database | PostgreSQL |
+| LLM Orchestration | LangGraph (MAS 워크플로우) |
+| Game Simulator | Unity (Linux headless 빌드) |
+| Proxy | Nginx |
+| Container | Docker, Docker Compose |
+| CI/CD | GitHub Actions → Azure VM |
