@@ -16,7 +16,7 @@
 
 ## 폴더 구조
 ```
-azure_test_BE/
+llm-Game-interface-Benchmark/
 ├── api-server/              # 메인 API 서버
 │   ├── user/               # 사용자 관리 모듈
 │   ├── episode/            # 에피소드 관리 모듈
@@ -26,8 +26,17 @@ azure_test_BE/
 │   ├── common/             # 공통 모듈 (DB, 엔티티)
 │   └── alembic/            # DB 마이그레이션
 ├── test-server/            # 테스트 에피소드 서버
+├── episode-generator/      # 에피소드 생성기
 ├── postgres-server/        # PostgreSQL 설정
 ├── nginx/                  # Nginx 설정
+├── docs/                   # 프로젝트 문서
+│   ├── api/                # API 명세 및 테스트 가이드
+│   ├── benchmark/          # 벤치마크 결과 및 계획
+│   ├── episode/            # 에피소드 관련 설계 문서
+│   ├── LLM/                # LLM 통합 설계 문서
+│   │   └── MAS/            # 멀티 에이전트 시스템 문서
+│   ├── planning/           # 개발 계획 및 TODO
+│   └── rag/                # RAG 모듈 문서
 ├── .github/workflows/      # CI/CD 설정
 ├── docker-compose.yml      # 전체 서비스 관리
 └── .env.example           # 환경변수 템플릿
