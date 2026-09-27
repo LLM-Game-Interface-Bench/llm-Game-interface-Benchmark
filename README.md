@@ -1,177 +1,201 @@
-# LLM Game Interface & Benchmark Simulator
+<h1 align="center">LLM Game Interface &amp; Benchmark</h1>
 
-LLM(대형 언어 모델)이 Unity 게임 환경에서 자연어 명령을 받아 이동 스크립트를 생성하고, 실제 게임 시뮬레이터에서 실행해 성능을 벤치마크하는 시스템입니다.
+<p align="center">
+  <b>Can an LLM actually play the game?</b><br/>
+  Natural language → movement script → executed in a real Unity simulator → scored.<br/>
+  25 models, 342 runs, one scale.
+</p>
 
-## 프로젝트 결과
-<img width="1854" height="879" alt="image" src="https://github.com/user-attachments/assets/a3881f10-75b5-4ab4-a9f4-f17ef88d865c" />
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/>
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI"/>
+  <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square" alt="LangGraph"/>
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
+  <img src="https://img.shields.io/badge/Unity-000000?style=flat-square&logo=unity&logoColor=white" alt="Unity"/>
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker"/>
+  <img src="https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white" alt="Nginx"/>
+  <img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white" alt="GitHub Actions"/>
+</p>
 
-## LLM 벤치마크 시뮬레이터
-<img width="1844" height="874" alt="image" src="https://github.com/user-attachments/assets/b59f1c70-8999-48a1-8d5a-7585f0f5a3f0" />
+<p align="center">
+  <b>English</b> · <a href="README.ko.md">한국어</a>
+</p>
 
 ---
 
-## 아키텍처
+## Overview
+
+An LLM receives a natural-language instruction, writes a movement script, and the script is executed in a headless Unity simulator. Every model is scored on the same maps with the same instructions, so the comparison is apples to apples.
+
+| | |
+| --- | --- |
+| **Models** | 25 — Gemini, Claude (Bedrock), Nova, GPT / o-series (Azure), Grok, DeepSeek |
+| **Runs** | 342 — 288 multi-agent + 54 single agent |
+| **MAS grid** | 3 trials × 3 instructions × 3 maps × 32 model combinations |
+| **Scale** | about 1.72M tokens, roughly 8 hours per full sweep |
+| **Pipeline** | Plan → Validate → Script (multi-agent), then executed in Unity |
+
+## Screenshots
+
+<img width="1854" alt="Benchmark results" src="https://github.com/user-attachments/assets/a3881f10-75b5-4ab4-a9f4-f17ef88d865c" />
+
+<img width="1844" alt="Benchmark simulator" src="https://github.com/user-attachments/assets/b59f1c70-8999-48a1-8d5a-7585f0f5a3f0" />
+
+
+---
+
+## Architecture
 
 ```
-사용자 (Unity WebGL / Nginx)
+User (Unity WebGL / Nginx)
     ↓
-api-server (FastAPI, 8000)  ← 메인 서버: LLM 호출, 에피소드 관리, 점수 계산
+api-server (FastAPI, 8000)   ← main server: LLM calls, episode management, scoring
     ↓                ↓
-SoonSoon API      test-server (Unity 빌드, 8001)
-(LLM 프록시)       ← 게임 시뮬레이터: 스크립트 실행 후 결과 반환
+SoonSoon API      test-server (Unity build, 8001)
+(LLM proxy)        ← game simulator: runs the script and returns the result
     ↓
 Gemini / AWS Bedrock / Azure OpenAI
 ```
 
----
+## Services
 
-## 서비스 구성
+| Service | Port | Description |
+| --- | --- | --- |
+| api-server | 8000 | Main API server (episodes, LLM orchestration) |
+| test-server | 8001 | Unity game simulator |
+| postgres-server | 5432 | PostgreSQL database |
+| nginx | 80 | Reverse proxy + WebGL static files |
 
-| 서비스 | 포트 | 설명 |
-|--------|------|------|
-| api-server | 8000 | 메인 API 서버 (에피소드, LLM 관리) |
-| test-server | 8001 | Unity 게임 시뮬레이터 서버 |
-| postgres-server | 5432 | PostgreSQL 데이터베이스 |
-| nginx | 80 | 리버스 프록시 + WebGL 정적 파일 |
-
----
-
-## 폴더 구조
+## Layout
 
 ```
 llm-Game-interface-Benchmark/
-├── api-server/              # 메인 API 서버 (FastAPI)
-│   ├── episode/            # 에피소드 생성, 벤치마크, 점수 계산
-│   ├── llm/                # LLM 호출, MAS(Multi-Agent System)
-│   ├── rag/                # RAG 서비스 (실험적)
-│   ├── common/             # DB 설정, 공통 스키마
-│   └── alembic/            # DB 마이그레이션
-├── test-server/            # Unity 게임 시뮬레이터 (빌드 바이너리)
-├── episode-generator/      # 에피소드 일괄 생성 CLI 도구
-├── nginx/                  # Nginx 설정 + Unity WebGL 빌드
-├── docs/                   # 설계 문서
+├── api-server/             # Main API server (FastAPI)
+│   ├── episode/            # Episode generation, benchmarking, scoring
+│   ├── llm/                # LLM calls, MAS (Multi-Agent System)
+│   ├── rag/                # RAG service (experimental)
+│   ├── common/             # DB setup, shared schemas
+│   └── alembic/            # DB migrations
+├── test-server/            # Unity game simulator (build binary)
+├── episode-generator/      # CLI tool for bulk episode generation
+├── nginx/                  # Nginx config + Unity WebGL build
+├── docs/                   # Design documents
 └── .github/workflows/      # CI/CD (GitHub Actions → Azure VM)
 ```
 
 ---
 
-## 시작하기
+## Getting started
 
-### 사전 요구사항
+### Requirements
 
 - Docker & Docker Compose
-- `.env` 파일 (아래 환경변수 설정 참고)
+- A `.env` file (see below)
 
-### 환경변수 설정
-
-프로젝트 루트에 `.env` 파일을 생성합니다.
+### Environment
 
 ```bash
 cp .env.example .env
 ```
 
-`.env` 파일에 아래 값을 채웁니다.
-
 ```env
-SOONSOON_API_KEY=<LLM 프록시 서버 API 키>
-SOONSOON_API_ADDRESS=<LLM 프록시 서버 주소>
+SOONSOON_API_KEY=<LLM proxy API key>
+SOONSOON_API_ADDRESS=<LLM proxy address>
 ```
 
-> `SOONSOON_API_KEY`와 `SOONSOON_API_ADDRESS`는 프로젝트 관리자에게 문의하세요.
+> Ask the project maintainer for `SOONSOON_API_KEY` and `SOONSOON_API_ADDRESS`.
 
-### 실행
+### Run
 
 ```bash
-# 전체 서비스 빌드 및 실행
+# build and start everything
 docker-compose up --build
 
-# 백그라운드 실행
+# detached
 docker-compose up --build -d
 
-# 종료
+# stop
 docker-compose down
 ```
 
-### 접속 확인
+### Endpoints
 
-| 주소 | 설명 |
-|------|------|
-| http://localhost | Unity WebGL 게임 (Nginx) |
-| http://localhost:8000/docs | API 서버 Swagger 문서 |
-| http://localhost:8001/docs | 테스트 서버 Swagger 문서 |
+| URL | Description |
+| --- | --- |
+| http://localhost | Unity WebGL game (Nginx) |
+| http://localhost:8000/docs | API server Swagger |
+| http://localhost:8001/docs | Test server Swagger |
 
 ---
 
-## 개발 환경 (로컬 직접 실행)
+## Local development
 
-Docker 없이 api-server만 개발할 경우:
+To work on `api-server` without Docker:
 
 ```bash
 cd api-server
 pip install -r requirements.txt
 
-# DB 마이그레이션
+# DB migration
 alembic upgrade head
 
-# 서버 실행
+# run
 uvicorn main:app --reload --port 8000
 ```
 
-> PostgreSQL이 로컬에 실행 중이어야 합니다. `DATABASE_URL`을 `.env`에 설정하세요.
+> PostgreSQL must be running locally. Set `DATABASE_URL` in `.env`:
 > ```env
 > DATABASE_URL=postgresql://user:password@localhost:5432/fastapi_db
 > ```
 
 ---
 
-## 주요 API
+## Main API
 
-### 벤치마크 실행
+### Benchmark
 
 ```bash
-# 단일 에이전트 벤치마크
+# single-agent benchmark
 POST /episodes/auto-benchmark-single
 
-# MAS(Multi-Agent System) 벤치마크
+# MAS (Multi-Agent System) benchmark
 POST /episodes/auto-benchmark
 ```
 
-### LLM 호출
+### LLM
 
 ```bash
-# 단일 에이전트 게임 스크립트 생성
+# single-agent game script generation
 POST /llm/game-script
 
-# MAS 게임 스크립트 생성 (Plan → Validate → Script)
+# MAS game script generation (Plan → Validate → Script)
 POST /llm/mas-gen
 
-# 사용 가능한 모델 조회
+# list available models
 GET /llm/models
 ```
 
-자세한 API 명세는 서버 실행 후 http://localhost:8000/docs 에서 확인하세요.
+Full API reference is at http://localhost:8000/docs once the server is running.
 
 ---
 
-## 에피소드 일괄 생성 (CLI)
+## Bulk episode generation (CLI)
 
 ```bash
 cd episode-generator
 
-# prompts.csv의 프롬프트로 에피소드 생성
+# generate episodes from prompts.csv
 python episode-generator.py --action generate \
   --llm-provider gemini-text \
   --llm-model gemini-2.0-flash \
   --prompts-file prompts.csv \
   --output-file episodes.csv
 
-# 기존 에피소드 조회 후 CSV 저장
+# fetch existing episodes into CSV
 python episode-generator.py --action get
 ```
 
----
-
-## DB 초기화
+## Reset the database
 
 ```bash
 python reset_db.py
@@ -179,14 +203,14 @@ python reset_db.py
 
 ---
 
-## 기술 스택
+## Stack
 
-| 분류 | 기술 |
-|------|------|
+| Area | Tech |
+| --- | --- |
 | Backend | FastAPI, Python, SQLAlchemy, Alembic |
 | Database | PostgreSQL |
-| LLM Orchestration | LangGraph (MAS 워크플로우) |
-| Game Simulator | Unity (Linux headless 빌드) |
+| LLM orchestration | LangGraph (MAS workflow) |
+| Game simulator | Unity (Linux headless build) |
 | Proxy | Nginx |
 | Container | Docker, Docker Compose |
 | CI/CD | GitHub Actions → Azure VM |
